@@ -1,0 +1,3871 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Type Atlas — Storm &amp; Rain, Spider Lilies &amp; Constellations</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #080C12;
+      --panel: #0A0C10;
+      --border: #1F242D;
+      --border-hi: #3B4352;
+      --ink: #EDEDED;
+      --muted: #8B929E;
+      --mono: 'DM Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      --serif: 'Playfair Display', Georgia, 'Times New Roman', serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #080C12;
+      color: var(--ink);
+      font-family: var(--mono);
+      overflow: hidden;
+      overscroll-behavior: none;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+    }
+
+    #app {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ---------- Type Mode Canvas ---------- */
+    #typeView {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: text;
+    }
+
+    #typeCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #hiddenInput {
+      position: fixed;
+      left: 0;
+      top: 0;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      opacity: 0;
+      font-size: 16px;
+      color: transparent;
+      background: transparent;
+      caret-color: transparent;
+      pointer-events: none;
+    }
+
+    /* ---------- Top Floating Switchers ---------- */
+    .top-pill {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top));
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(8, 10, 14, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    #motifBar {
+      left: calc(16px + env(safe-area-inset-left));
+    }
+
+    #modeBar {
+      right: calc(16px + env(safe-area-inset-right));
+    }
+
+    .pill-btn {
+      border: 0;
+      border-radius: 999px;
+      padding: 7px 13px;
+      font: inherit;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      background: transparent;
+      color: #A5ACB8;
+      transition: background 0.16s ease, color 0.16s ease;
+      white-space: nowrap;
+      touch-action: manipulation;
+    }
+
+    .pill-btn:hover {
+      color: #FFFFFF;
+    }
+
+    .pill-btn.active {
+      background: #FFFFFF;
+      color: #080A0E;
+      font-weight: 500;
+    }
+
+    /* ---------- Bottom Bar (Type Mode) ---------- */
+    #typeBar {
+      position: fixed;
+      left: calc(22px + env(safe-area-inset-left));
+      right: calc(22px + env(safe-area-inset-right));
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      z-index: 15;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+    }
+
+    #typeHints {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      opacity: 0.65;
+      pointer-events: none;
+    }
+
+    .coarse-only { display: none; }
+    @media (pointer: coarse) {
+      .fine-only { display: none; }
+      .coarse-only { display: inline; }
+    }
+
+    #typeControls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    #swatchRow {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(128, 128, 128, 0.32);
+      background: rgba(10, 12, 16, 0.55);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .swatch-btn {
+      width: 21px;
+      height: 21px;
+      padding: 0;
+      border-radius: 999px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.14s ease, border-color 0.14s ease;
+      touch-action: manipulation;
+    }
+
+    .swatch-btn:hover { transform: scale(1.16); }
+    .swatch-btn.active { transform: scale(1.18); }
+
+    .swatch-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      display: block;
+    }
+
+    .ghost-btn {
+      background: rgba(10, 12, 16, 0.45);
+      border: 1px solid rgba(140, 148, 160, 0.36);
+      color: inherit;
+      font: inherit;
+      font-size: 12px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+      touch-action: manipulation;
+    }
+
+    .ghost-btn:hover {
+      border-color: currentColor;
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    /* ---------- Poster Mode Studio ---------- */
+    #posterView {
+      position: absolute;
+      inset: 0;
+      display: none;
+      grid-template-columns: minmax(290px, 360px) minmax(0, 1fr);
+      background: #050608;
+      color: var(--ink);
+      font-size: 12px;
+      letter-spacing: 0.03em;
+    }
+
+    #posterView.visible {
+      display: grid;
+    }
+
+    #posterPanel {
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 74px 22px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+
+    .panel-title {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 28px;
+      letter-spacing: 0;
+      color: #FFFFFF;
+      line-height: 1.1;
+    }
+
+    .panel-sub {
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .sec-block {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sec-label {
+      color: var(--muted);
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+    }
+
+    .text-field {
+      width: 100%;
+      background: #040507;
+      border: 1px solid var(--border-hi);
+      border-radius: 10px;
+      color: #FFFFFF;
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 22px;
+      padding: 10px 12px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .text-field:focus {
+      border-color: #FFFFFF;
+    }
+
+    .row-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .outline-btn {
+      background: transparent;
+      border: 1px solid var(--border-hi);
+      color: #EDEDED;
+      font: inherit;
+      font-size: 12px;
+      padding: 8px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .outline-btn:hover:not(:disabled) {
+      border-color: #FFFFFF;
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .outline-btn:disabled,
+    .primary-btn:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+
+    .primary-btn {
+      background: #FFFFFF;
+      border: 0;
+      color: #06070A;
+      font: inherit;
+      font-weight: 500;
+      font-size: 12px;
+      padding: 12px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: opacity 0.15s ease;
+    }
+
+    .primary-btn:hover:not(:disabled) {
+      opacity: 0.9;
+    }
+
+    .motif-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .motif-card {
+      background: #06080C;
+      border: 1px solid var(--border);
+      color: #C4CAD4;
+      font: inherit;
+      font-size: 11px;
+      padding: 10px 8px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+    }
+
+    .motif-card:hover {
+      border-color: var(--border-hi);
+      color: #FFFFFF;
+    }
+
+    .motif-card.active {
+      background: #131822;
+      border-color: #FFFFFF;
+      color: #FFFFFF;
+    }
+
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .preset-card {
+      text-align: left;
+      background: #06080C;
+      border: 1px solid var(--border);
+      color: #FFFFFF;
+      font: inherit;
+      padding: 10px 11px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .preset-card:hover { border-color: var(--border-hi); }
+    .preset-card.active {
+      background: #131822;
+      border-color: #FFFFFF;
+    }
+
+    .preset-name { font-size: 12.5px; color: #FFFFFF; }
+    .preset-sub { font-size: 10.5px; color: var(--muted); line-height: 1.3; }
+
+    .palette-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .pal-card {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: #E2E6EC;
+      font: inherit;
+      font-size: 11.5px;
+      padding: 6px 6px 8px;
+      border-radius: 12px;
+      cursor: pointer;
+      text-align: left;
+      transition: border-color 0.15s ease;
+    }
+
+    .pal-card:hover { border-color: var(--border-hi); }
+    .pal-card.active { border-color: #FFFFFF; }
+
+    .pal-preview {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 42px;
+      border-radius: 8px;
+    }
+
+    .pal-dot-a { width: 16px; height: 16px; border-radius: 50%; }
+    .pal-dot-b { width: 12px; height: 12px; border-radius: 50%; margin-left: -4px; }
+    .pal-aa {
+      font-family: var(--serif);
+      font-weight: 700;
+      font-size: 18px;
+      margin-left: 8px;
+    }
+
+    .export-block {
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .export-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    #exportStatus {
+      color: var(--muted);
+      font-size: 11px;
+      min-height: 16px;
+    }
+
+    #posterStage {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 66px 30px 30px;
+      min-width: 0;
+      min-height: 0;
+    }
+
+    #posterCanvas {
+      width: min(100%, calc(100vh - 96px));
+      height: auto;
+      aspect-ratio: 1 / 1;
+      display: block;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: #080C12;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+
+    /* ---------- Toast Notification ---------- */
+    #toast {
+      position: fixed;
+      left: 50%;
+      bottom: 72px;
+      transform: translateX(-50%) translateY(14px);
+      background: rgba(14, 18, 26, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #FFFFFF;
+      font-size: 12px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 40;
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* ---------- Responsive Mobile Layout ---------- */
+    @media (max-width: 780px) {
+      .top-pill { top: calc(10px + env(safe-area-inset-top)); }
+      #motifBar { left: calc(10px + env(safe-area-inset-left)); }
+      #modeBar { right: calc(10px + env(safe-area-inset-right)); }
+      .pill-btn { padding: 6px 9px; font-size: 11px; }
+
+      #typeBar {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        gap: 8px;
+      }
+
+      #typeHints {
+        font-size: 10.5px;
+        gap: 10px;
+      }
+
+      #typeControls {
+        width: 100%;
+        justify-content: space-between;
+      }
+
+      #swatchRow {
+        gap: 4px;
+        padding: 4px 6px;
+      }
+
+      .swatch-btn { width: 17px; height: 17px; }
+      .swatch-dot { width: 7px; height: 7px; }
+      .ghost-btn { padding: 6px 10px; font-size: 11px; }
+
+      #posterView.visible {
+        display: flex;
+        flex-direction: column;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      #posterStage {
+        order: -1;
+        flex: none;
+        padding: 60px 14px 14px;
+      }
+
+      #posterCanvas {
+        width: 100%;
+        max-width: 520px;
+      }
+
+      #posterPanel {
+        flex: none;
+        border-right: 0;
+        border-top: 1px solid var(--border);
+        overflow: visible;
+        padding: 20px 14px 36px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <!-- Floating Motif Switcher (Top Left) -->
+    <div id="motifBar" class="top-pill" role="tablist" aria-label="Motif selector">
+      <button class="pill-btn" data-motif="storm">Storm &amp; Rain</button>
+      <button class="pill-btn" data-motif="lilies">Spider Lilies</button>
+      <button class="pill-btn" data-motif="constellations">Constellations</button>
+    </div>
+
+    <!-- Floating Mode Switcher (Top Right) -->
+    <div id="modeBar" class="top-pill" role="tablist" aria-label="Workspace mode">
+      <button class="pill-btn active" data-mode="type">Type</button>
+      <button class="pill-btn" data-mode="poster">Poster</button>
+    </div>
+
+    <!-- TYPE MODE -->
+    <div id="typeView">
+      <canvas id="typeCanvas"></canvas>
+      <input
+        id="hiddenInput"
+        aria-label="Type words to animate"
+        autocapitalize="off"
+        autocomplete="off"
+        autocorrect="off"
+        spellcheck="false"
+      />
+      <div id="typeBar">
+        <div id="typeHints">
+          <span class="fine-only">type to draw</span>
+          <span class="coarse-only">tap to type</span>
+          <span>space splits</span>
+          <span class="fine-only">backspace withers</span>
+          <span class="coarse-only">&#9003; withers</span>
+          <span class="fine-only">enter clears</span>
+          <span class="fine-only" id="clickHint">click strikes</span>
+        </div>
+        <div id="typeControls">
+          <div id="swatchRow" aria-label="Color palettes"></div>
+          <button id="btnTypePng" class="ghost-btn" type="button">PNG</button>
+          <button id="btnTypeSvg" class="ghost-btn" type="button">SVG</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- POSTER MODE (1080x1080 Seamless Loop Studio) -->
+    <div id="posterView">
+      <aside id="posterPanel">
+        <div>
+          <div class="panel-title">Poster Studio</div>
+          <div class="panel-sub" id="posterSubtitle">1080 &times; 1080 seamless loop</div>
+        </div>
+
+        <div class="sec-block">
+          <div class="sec-label">Motif</div>
+          <div class="motif-grid" id="posterMotifGrid">
+            <button class="motif-card" type="button" data-motif="storm">Storm &amp; Rain</button>
+            <button class="motif-card" type="button" data-motif="lilies">Spider Lilies</button>
+            <button class="motif-card" type="button" data-motif="constellations">Constellations</button>
+          </div>
+        </div>
+
+        <div class="sec-block">
+          <div class="sec-label">Words</div>
+          <input id="posterTextInput" class="text-field" type="text" value="starlight" spellcheck="false" maxlength="36" />
+          <div class="row-actions">
+            <button id="btnReseed" class="outline-btn" type="button">Regenerate seed</button>
+          </div>
+        </div>
+
+        <div class="sec-block">
+          <div class="sec-label">Motion</div>
+          <div class="preset-grid" id="presetGrid"></div>
+        </div>
+
+        <div class="sec-block">
+          <div class="sec-label">Palette</div>
+          <div class="palette-grid" id="paletteGrid"></div>
+        </div>
+
+        <div class="export-block">
+          <div class="sec-label">Export &middot; 1080 &times; 1080</div>
+          <button id="btnExportVideo" class="primary-btn" type="button">Export loop video</button>
+          <button id="btnExportZip" class="outline-btn" type="button">PNG frames (.zip)</button>
+          <div class="export-row">
+            <button id="btnPosterPng" class="outline-btn" type="button">Save PNG</button>
+            <button id="btnPosterSvg" class="outline-btn" type="button">Save SVG</button>
+          </div>
+          <div id="exportStatus"></div>
+        </div>
+      </aside>
+
+      <main id="posterStage">
+        <canvas id="posterCanvas" width="1080" height="1080"></canvas>
+      </main>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script>
+  (() => {
+    'use strict';
+
+    // =========================================================================
+    // 1. CONSTANTS, PALETTES, MOTIF CONFIGS & PRESETS
+    // =========================================================================
+    const TWO_PI = Math.PI * 2;
+    const FONT_SERIF = '"Playfair Display", Georgia, "Times New Roman", serif';
+    const SENTINEL = '\u200b';
+
+    const PALETTES = [
+      { name: 'Monsoon Noir', bg: '#080C12', primary: '#88C9FF', secondary: '#3E5570', accent: '#EAF6FF', text: '#F2F6FA', light: false },
+      { name: 'Noir Scarlet', bg: '#050507', primary: '#FF1E2D', secondary: '#3B5BFF', accent: '#FFB8B2', text: '#FFFFFF', light: false },
+      { name: 'Paper Ink',    bg: '#F4EFE6', primary: '#E03A22', secondary: '#1F3080', accent: '#FFD4C6', text: '#141414', light: true  },
+      { name: 'Blush',        bg: '#FAD6DA', primary: '#C61634', secondary: '#2D4A8C', accent: '#FFF0F2', text: '#1B191B', light: true  },
+      { name: 'Midnight',     bg: '#0C1945', primary: '#FF6454', secondary: '#92AAFF', accent: '#FFE0D8', text: '#FFFFFF', light: false },
+      { name: 'Moss Mist',    bg: '#103224', primary: '#FFBAC7', secondary: '#73C987', accent: '#FFFFFF', text: '#F6F1E7', light: false },
+      { name: 'Orchid Dusk',  bg: '#150A22', primary: '#E54BFF', secondary: '#33BDA9', accent: '#F9D4FF', text: '#FFFFFF', light: false },
+      { name: 'Butter',       bg: '#FDE7A2', primary: '#DF1233', secondary: '#135437', accent: '#FFF3D1', text: '#1A1918', light: true  },
+      { name: 'Citrus',       bg: '#0C1A11', primary: '#FF8D1A', secondary: '#22A868', accent: '#FFE3BA', text: '#FFF6E8', light: false },
+      { name: 'Mono',         bg: '#060606', primary: '#F0F0F0', secondary: '#6B6B6B', accent: '#FFFFFF', text: '#FFFFFF', light: false }
+    ];
+
+    const PRESETS = [
+      { id: 'breathe', label: 'Breathe',      sub: 'Slow sway · 4s',          T: 4000 },
+      { id: 'grow',    label: 'Bloom & fade', sub: 'Grow, then wither · 6s',  T: 6000 },
+      { id: 'typed',   label: 'Typed',        sub: 'Type, cut, repeat · 5s',  T: 5000 },
+      { id: 'wind',    label: 'Gust',         sub: 'Wind sweeps through · 4s', T: 4000 },
+      { id: 'reach',   label: 'Reach',        sub: 'Follow a light · 6s',     T: 6000 },
+      { id: 'scatter', label: 'Scatter',      sub: 'Random bloom · 6s',       T: 6000 },
+      { id: 'visit',   label: 'Visitor',      sub: 'Passing visitor · 7s',    T: 7000 }
+    ];
+
+    const MOTIF_META = {
+      storm: {
+        label: 'Storm & Rain',
+        defaultText: 'tempest',
+        clickHint: 'click strikes',
+        reseed: 'Re-seed storm',
+        presets: {
+          breathe: { label: 'Drizzle',        sub: 'Gentle rain & flashes · 4s' },
+          grow:    { label: 'Build & clear',  sub: 'Storm swells, fades · 6s' },
+          typed:   { label: 'Typed',          sub: 'Type, cut, repeat · 5s' },
+          wind:    { label: 'Gust',           sub: 'Wind & flying papers · 4s' },
+          reach:   { label: 'Searchlight',    sub: 'Beacon & rolling thunder · 6s' },
+          scatter: { label: 'Heat lightning', sub: 'Distant sheet flashes · 6s' },
+          visit:   { label: 'Visitor',        sub: 'Storm swallow · 7s' }
+        }
+      },
+      lilies: {
+        label: 'Spider Lilies',
+        defaultText: 'equinox',
+        clickHint: 'click summons moth',
+        reseed: 'Regrow garden',
+        presets: {
+          breathe: { label: 'Breathe',      sub: 'Slow sway & boil · 4s' },
+          grow:    { label: 'Bloom & fade', sub: 'Unfurl, then wither · 6s' },
+          typed:   { label: 'Typed',        sub: 'Type, cut, repeat · 5s' },
+          wind:    { label: 'Gust',         sub: 'Wind sweeps through · 4s' },
+          reach:   { label: 'Firefly rise', sub: 'Twilight glow · 6s' },
+          scatter: { label: 'Equinox mist', sub: 'Mist, dew & ripples · 6s' },
+          visit:   { label: 'Visitor',      sub: 'Ember moth · 7s' }
+        }
+      },
+      constellations: {
+        label: 'Constellations',
+        defaultText: 'starlight',
+        clickHint: 'click launches comet',
+        reseed: 'Rechart sky',
+        presets: {
+          breathe: { label: 'Orbit',         sub: 'Slow celestial drift · 4s' },
+          grow:    { label: 'Ignite & fade', sub: 'Chart, then dissolve · 6s' },
+          typed:   { label: 'Typed',         sub: 'Type, cut, repeat · 5s' },
+          wind:    { label: 'Solar wind',    sub: 'Stardust sweeps · 4s' },
+          reach:   { label: 'Reach',         sub: 'Stars follow a sun · 6s' },
+          scatter: { label: 'Twinkle',       sub: 'Random ignition · 6s' },
+          visit:   { label: 'Visitor',       sub: 'Shooting star · 7s' }
+        }
+      }
+    };
+
+    // =========================================================================
+    // 2. MATH, COLOR & PRNG HELPERS
+    // =========================================================================
+    function clamp(v, lo, hi) {
+      return v < lo ? lo : (v > hi ? hi : v);
+    }
+
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function smoothstep(e0, e1, x) {
+      const t = clamp((x - e0) / (e1 - e0 || 1), 0, 1);
+      return t * t * (3 - 2 * t);
+    }
+
+    function easeOutCubic(t) {
+      const p = 1 - clamp(t, 0, 1);
+      return 1 - p * p * p;
+    }
+
+    function easeInOutSine(t) {
+      return 0.5 - 0.5 * Math.cos(Math.PI * clamp(t, 0, 1));
+    }
+
+    function qBez(p0, p1, p2, t) {
+      const mt = 1 - t;
+      return {
+        x: mt * mt * p0.x + 2 * mt * t * p1.x + t * t * p2.x,
+        y: mt * mt * p0.y + 2 * mt * t * p1.y + t * t * p2.y
+      };
+    }
+
+    function hashString(str) {
+      let h = 2166136261 >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return h >>> 0;
+    }
+
+    function mulberry32(seed) {
+      let a = (seed >>> 0) || 1;
+      return function () {
+        a |= 0;
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    // Deterministic signed [-1, 1] jitter for ~7fps hand-drawn line boil
+    function boilScalar(seed, boilFrame) {
+      let h = (Math.imul(seed | 0, 374761393) + Math.imul(boilFrame | 0, 668265263)) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      h = (h ^ (h >>> 16)) >>> 0;
+      return (h / 4294967295) * 2 - 1;
+    }
+
+    function parseHex(hex) {
+      const clean = String(hex || '#ffffff').replace('#', '');
+      const full = clean.length === 3
+        ? clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2]
+        : clean.padEnd(6, '0').slice(0, 6);
+      return {
+        r: parseInt(full.slice(0, 2), 16) || 0,
+        g: parseInt(full.slice(2, 4), 16) || 0,
+        b: parseInt(full.slice(4, 6), 16) || 0
+      };
+    }
+
+    function hexToRgba(hex, alpha) {
+      const { r, g, b } = parseHex(hex);
+      return `rgba(${r},${g},${b},${clamp(alpha, 0, 1).toFixed(4)})`;
+    }
+
+    function mixHex(hexA, hexB, t) {
+      const a = parseHex(hexA);
+      const b = parseHex(hexB);
+      const u = clamp(t, 0, 1);
+      const r = Math.round(lerp(a.r, b.r, u));
+      const g = Math.round(lerp(a.g, b.g, u));
+      const bl = Math.round(lerp(a.b, b.b, u));
+      return '#' + [r, g, bl].map((v) => v.toString(16).padStart(2, '0')).join('');
+    }
+
+    function escapeXml(str) {
+      return String(str).replace(/[<>&"']/g, (ch) => ({
+        '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&apos;'
+      }[ch]));
+    }
+
+    // =========================================================================
+    // 3. GLYPH CONTOUR SAMPLING (Normalized to fontSize)
+    // =========================================================================
+    const glyphCache = new Map();
+    const sampleCanvas = document.createElement('canvas');
+    const sampleCtx = sampleCanvas.getContext('2d', { willReadFrequently: true });
+
+    function sampleGlyphContours(ch) {
+      if (glyphCache.has(ch)) return glyphCache.get(ch);
+
+      const S = 180;
+      const W = 240;
+      const H = 260;
+      const baseY = 188;
+      const leftX = 40;
+
+      sampleCanvas.width = W;
+      sampleCanvas.height = H;
+      sampleCtx.clearRect(0, 0, W, H);
+      sampleCtx.fillStyle = '#ffffff';
+      sampleCtx.font = `700 ${S}px ${FONT_SERIF}`;
+      sampleCtx.textBaseline = 'alphabetic';
+      const adv = Math.max(S * 0.28, sampleCtx.measureText(ch).width || S * 0.55);
+      sampleCtx.fillText(ch, leftX, baseY);
+
+      const edges = [];
+      const topEdges = [];
+      const bottomEdges = [];
+
+      try {
+        const img = sampleCtx.getImageData(0, 0, W, H).data;
+        const step = 3;
+        const alphaAt = (x, y) => {
+          if (x < 0 || y < 0 || x >= W || y >= H) return 0;
+          return img[(y * W + x) * 4 + 3];
+        };
+
+        for (let y = 4; y < H - 4; y += step) {
+          for (let x = 4; x < W - 4; x += step) {
+            if (alphaAt(x, y) < 120) continue;
+            const aU = alphaAt(x, y - step) < 90;
+            const aD = alphaAt(x, y + step) < 90;
+            const aL = alphaAt(x - step, y) < 90;
+            const aR = alphaAt(x + step, y) < 90;
+            if (!(aU || aD || aL || aR)) continue;
+
+            let nx = (aR ? 1 : 0) - (aL ? 1 : 0);
+            let ny = (aD ? 1 : 0) - (aU ? 1 : 0);
+            const len = Math.hypot(nx, ny) || 1;
+            nx /= len;
+            ny /= len;
+
+            const pt = {
+              x: (x - leftX) / S,
+              y: (y - baseY) / S,
+              nx,
+              ny
+            };
+            edges.push(pt);
+            if (aU && !aD) topEdges.push(pt);
+            if (aD && !aU) bottomEdges.push(pt);
+          }
+        }
+      } catch (_) {
+        // Fallback below if canvas read is restricted
+      }
+
+      if (edges.length < 12) {
+        const wN = adv / S;
+        const rng = mulberry32(hashString(ch + ':fb'));
+        for (let i = 0; i < 28; i++) {
+          const t = i / 28;
+          const x = t * wN;
+          const topPt = { x, y: -0.68 + (rng() - 0.5) * 0.08, nx: 0, ny: -1 };
+          const botPt = { x, y: (rng() - 0.5) * 0.04, nx: 0, ny: 1 };
+          edges.push(topPt, botPt);
+          topEdges.push(topPt);
+          bottomEdges.push(botPt);
+        }
+      }
+
+      const data = {
+        advNorm: adv / S,
+        edges,
+        topEdges: topEdges.length ? topEdges : edges,
+        bottomEdges: bottomEdges.length ? bottomEdges : edges
+      };
+      glyphCache.set(ch, data);
+      return data;
+    }
+
+    // =========================================================================
+    // 4. PROCEDURAL MOTIF BUILDERS (PER-LETTER & BACKGROUND FIELDS)
+    // =========================================================================
+
+    // ---- 4A. Storm & Rain per-letter splashes, drips & strike anchor ----
+    function buildLetterStorm(glyph, seed) {
+      const rng = mulberry32((seed ^ 0x41C64E6D) >>> 0);
+      const splashes = [];
+      const topPool = glyph.topEdges;
+      const splashCount = clamp(Math.round(topPool.length / 8), 3, 7);
+      for (let i = 0; i < splashCount; i++) {
+        const pt = topPool[Math.floor(rng() * topPool.length)];
+        splashes.push({
+          x: pt.x,
+          y: pt.y,
+          phase: rng(),
+          rate: 2 + Math.floor(rng() * 3),
+          size: 0.022 + rng() * 0.026
+        });
+      }
+
+      const drips = [];
+      const botPool = glyph.bottomEdges;
+      const dripCount = clamp(Math.round(botPool.length / 14), 2, 4);
+      for (let i = 0; i < dripCount; i++) {
+        const pt = botPool[Math.floor(rng() * botPool.length)];
+        drips.push({
+          x: pt.x,
+          y: pt.y,
+          phase: rng(),
+          dropDist: 0.42 + rng() * 0.52,
+          size: 0.016 + rng() * 0.014
+        });
+      }
+
+      const strikePt = topPool[Math.floor(rng() * topPool.length)] || { x: glyph.advNorm * 0.5, y: -0.68 };
+      return {
+        splashes,
+        drips,
+        strikeAnchor: { x: strikePt.x, y: strikePt.y },
+        scatterOffset: rng()
+      };
+    }
+
+    // ---- 4B. Gouache Spider Lilies (Higanbana) per-letter builder ----
+    function buildLetterLilies(glyph, seed, globalIdx) {
+      const rng = mulberry32((seed ^ 0x7F4A7C15) >>> 0);
+      const stems = [];
+      const topPool = glyph.topEdges;
+      const allPool = glyph.edges;
+
+      const stemCount = rng() < 0.48 ? 2 : 1;
+      for (let i = 0; i < stemCount; i++) {
+        const isBud = i === 1 && rng() < 0.62;
+        const pool = (i === 0 || rng() < 0.72) ? topPool : allPool;
+        const pt = pool[Math.floor(rng() * pool.length)];
+
+        const lean = (rng() - 0.5) * 0.58 + ((globalIdx + i) % 2 === 0 ? -0.12 : 0.12);
+        const len = isBud ? (0.34 + rng() * 0.24) : (0.50 + rng() * 0.36);
+        const dirY = pt.y > -0.22 && rng() < 0.35 ? 0.65 : -1.0;
+
+        const tipX = pt.x + lean * len * 0.85;
+        const tipY = pt.y + dirY * len;
+        const ctrlX = lerp(pt.x, tipX, 0.5) + (rng() - 0.5) * 0.36 * len;
+        const ctrlY = lerp(pt.y, tipY, 0.5) - 0.14 * len;
+
+        const petalCount = isBud ? 4 : (8 + Math.floor(rng() * 4));
+        const petals = [];
+        for (let p = 0; p < petalCount; p++) {
+          const frac = petalCount > 1 ? (p / (petalCount - 1)) * 2 - 1 : 0;
+          const angle = frac * (isBud ? 0.46 : 1.55) + (rng() - 0.5) * 0.22;
+          petals.push({
+            angle,
+            len: isBud ? (0.48 + rng() * 0.22) : (0.62 + rng() * 0.34),
+            width: isBud ? (0.14 + rng() * 0.06) : (0.12 + rng() * 0.065),
+            curl: (rng() < 0.5 ? -1 : 1) * (0.28 + rng() * 0.44),
+            ruffle: 0.16 + rng() * 0.22,
+            back: p % 2 === 0,
+            seed: ((seed ^ Math.imul(i * 41 + p + 13, 2654435761)) >>> 0)
+          });
+        }
+
+        const stamenCount = isBud ? 4 : (13 + Math.floor(rng() * 6));
+        const stamens = [];
+        for (let s = 0; s < stamenCount; s++) {
+          const spread = (s / Math.max(1, stamenCount - 1)) * 2 - 1;
+          stamens.push({
+            angle: spread * (isBud ? 0.42 : 1.18) + (rng() - 0.5) * 0.16,
+            len: isBud ? (0.68 + rng() * 0.35) : (1.15 + rng() * 0.72),
+            arch: (spread >= 0 ? 1 : -1) * (0.24 + rng() * 0.42),
+            antherLen: 0.065 + rng() * 0.04,
+            antherTilt: (rng() - 0.5) * 1.1,
+            dewPhase: rng(),
+            hasDew: !isBud && (s % 4 === 1),
+            seed: ((seed ^ Math.imul(i * 97 + s + 53, 2246822519)) >>> 0)
+          });
+        }
+
+        stems.push({
+          kind: isBud ? 'bud' : 'bloom',
+          ax: pt.x,
+          ay: pt.y,
+          cx: ctrlX,
+          cy: ctrlY,
+          tx: tipX,
+          ty: tipY,
+          over: rng() < 0.56,
+          delay: i * 0.16 + rng() * 0.14,
+          phase: rng() * TWO_PI,
+          thickness: isBud ? (0.015 + rng() * 0.007) : (0.019 + rng() * 0.009),
+          bloomScale: isBud ? (0.22 + rng() * 0.07) : (0.31 + rng() * 0.10),
+          crownAngle: (rng() - 0.5) * 0.42 + lean * 0.4,
+          petals,
+          stamens,
+          seed: ((seed ^ Math.imul(i + 7, 3266489917)) >>> 0)
+        });
+      }
+
+      const leaves = [];
+      const leafCount = 2 + Math.floor(rng() * 2);
+      const botPool = glyph.bottomEdges;
+      for (let i = 0; i < leafCount; i++) {
+        const pt = (i < 2 ? botPool : allPool)[Math.floor(rng() * (i < 2 ? botPool.length : allPool.length))];
+        const side = rng() < 0.5 ? -1 : 1;
+        const len = 0.36 + rng() * 0.36;
+        const ang = -Math.PI * 0.5 + side * (0.38 + rng() * 0.78);
+        leaves.push({
+          ax: pt.x,
+          ay: pt.y,
+          angle: ang,
+          len,
+          width: 0.048 + rng() * 0.032,
+          curve: side * (0.25 + rng() * 0.45),
+          over: rng() < 0.48,
+          phase: rng() * TWO_PI,
+          delay: rng() * 0.25,
+          seed: ((seed ^ Math.imul(i + 89, 668265263)) >>> 0)
+        });
+      }
+
+      return {
+        stems,
+        leaves,
+        scatterOffset: rng()
+      };
+    }
+
+    // ---- 4C. Decluttered Constellations & Star Maps per-letter builder ----
+    function buildLetterConstellation(glyph, seed) {
+      const rng = mulberry32((seed ^ 0xA24BAED4) >>> 0);
+      const pool = glyph.edges;
+      const starCount = clamp(Math.round(pool.length / 13), 3, 5);
+      const stars = [];
+      const chosen = [];
+
+      for (let tries = 0; tries < starCount * 8 && stars.length < starCount; tries++) {
+        const pt = pool[Math.floor(rng() * pool.length)];
+        const outDist = 0.06 + rng() * 0.22;
+        const sx = pt.x + pt.nx * outDist + (rng() - 0.5) * 0.07;
+        const sy = pt.y + pt.ny * outDist + (rng() - 0.5) * 0.07;
+        let tooClose = false;
+        for (let k = 0; k < chosen.length; k++) {
+          if (Math.hypot(chosen[k].x - sx, chosen[k].y - sy) < 0.22) {
+            tooClose = true;
+            break;
+          }
+        }
+        if (tooClose) continue;
+        const sObj = {
+          x: sx,
+          y: sy,
+          ax: pt.x,
+          ay: pt.y,
+          size: rng() < 0.18 ? (0.026 + rng() * 0.014) : (0.012 + rng() * 0.011),
+          sparkle: rng() < 0.20,
+          over: rng() < 0.45,
+          phase: rng() * TWO_PI,
+          twinkleRate: 1 + Math.floor(rng() * 2),
+          delay: rng() * 0.30
+        };
+        chosen.push(sObj);
+        stars.push(sObj);
+      }
+
+      // Clean minimum-spanning constellation polyline (no cluttered cross-chords)
+      const links = [];
+      for (let i = 1; i < stars.length; i++) {
+        let bestJ = 0;
+        let bestD = Infinity;
+        for (let j = 0; j < i; j++) {
+          const d = Math.hypot(stars[i].x - stars[j].x, stars[i].y - stars[j].y);
+          if (d < bestD) { bestD = d; bestJ = j; }
+        }
+        links.push([bestJ, i]);
+      }
+
+      // Sparse, delicate astrolabe arc so the typography breathes
+      const hasArc = rng() < 0.16;
+      const arc = hasArc ? {
+        cx: glyph.advNorm * (0.4 + rng() * 0.2),
+        cy: -0.35 + (rng() - 0.5) * 0.18,
+        r: 0.55 + rng() * 0.35,
+        start: rng() * TWO_PI,
+        span: 0.75 + rng() * 1.15,
+        ticks: 3 + Math.floor(rng() * 3),
+        dir: rng() < 0.5 ? 1 : -1
+      } : null;
+
+      return {
+        stars,
+        links,
+        arc,
+        scatterOffset: rng()
+      };
+    }
+
+    // ---- 4D. Background Fields (Rain, Gust Papers, Fireflies, Equinox Mist, Star Dust) ----
+    function buildRainField(seed) {
+      const rng = mulberry32((seed ^ 0x9E3779B9) >>> 0);
+      const drops = [];
+      for (let i = 0; i < 150; i++) {
+        const depth = i < 55 ? 0 : (i < 115 ? 1 : 2);
+        drops.push({
+          x0: rng(),
+          y0: rng(),
+          depth,
+          speed: depth === 0 ? 1 : (depth === 1 ? 2 : 3),
+          len: depth === 0 ? (0.045 + rng() * 0.03) : (depth === 1 ? (0.075 + rng() * 0.045) : (0.11 + rng() * 0.06)),
+          width: depth === 0 ? 0.65 : (depth === 1 ? 0.95 : 1.35),
+          alpha: depth === 0 ? (0.12 + rng() * 0.10) : (depth === 1 ? (0.20 + rng() * 0.16) : (0.30 + rng() * 0.20))
+        });
+      }
+      return drops;
+    }
+
+    function buildDebrisField(seed) {
+      const rng = mulberry32((seed ^ 0x517CC1B7) >>> 0);
+      const papers = [];
+      for (let i = 0; i < 16; i++) {
+        const isScrap = i >= 10;
+        papers.push({
+          kind: isScrap ? 'scrap' : 'sheet',
+          yBase: 0.14 + rng() * 0.72,
+          phase: rng(),
+          speed: isScrap ? 2 : 1,
+          w: isScrap ? (0.014 + rng() * 0.016) : (0.036 + rng() * 0.028),
+          h: isScrap ? (0.010 + rng() * 0.014) : (0.048 + rng() * 0.032),
+          arcAmp: (0.035 + rng() * 0.055) * (rng() < 0.5 ? -1 : 1),
+          spinRate: (rng() < 0.5 ? -1 : 1) * (1 + Math.floor(rng() * 2)),
+          flipRate: 1 + Math.floor(rng() * 3),
+          flipPhase: rng() * TWO_PI,
+          rotPhase: rng() * TWO_PI,
+          over: rng() < 0.55,
+          dogEar: !isScrap && rng() < 0.65,
+          lines: 3 + Math.floor(rng() * 3)
+        });
+      }
+
+      const streamlines = [];
+      for (let i = 0; i < 10; i++) {
+        streamlines.push({
+          yBase: 0.12 + (i / 10) * 0.76 + (rng() - 0.5) * 0.06,
+          phase: rng(),
+          len: 0.22 + rng() * 0.22,
+          amp: (0.018 + rng() * 0.032) * (rng() < 0.5 ? -1 : 1),
+          over: i % 3 === 0,
+          alpha: 0.14 + rng() * 0.18
+        });
+      }
+      return { papers, streamlines };
+    }
+
+    function buildFireflyField(seed) {
+      const rng = mulberry32((seed ^ 0x85EBCA6B) >>> 0);
+      const flies = [];
+      for (let i = 0; i < 26; i++) {
+        flies.push({
+          xBase: 0.06 + rng() * 0.88,
+          yOffset: rng(),
+          swayAmp: 0.018 + rng() * 0.042,
+          swayFreq: 1 + Math.floor(rng() * 2),
+          swayPhase: rng() * TWO_PI,
+          pulseRate: 1 + Math.floor(rng() * 2),
+          pulsePhase: rng() * TWO_PI,
+          size: 0.0038 + rng() * 0.0046,
+          over: rng() < 0.58,
+          seed: ((seed ^ Math.imul(i + 19, 2654435761)) >>> 0)
+        });
+      }
+      return flies;
+    }
+
+    function buildMistField(seed) {
+      const rng = mulberry32((seed ^ 0x27D4EB2D) >>> 0);
+      const bands = [];
+      for (let i = 0; i < 6; i++) {
+        bands.push({
+          yNorm: 0.26 + (i / 5) * 0.52 + (rng() - 0.5) * 0.04,
+          thickness: 0.075 + rng() * 0.075,
+          amp: 0.012 + rng() * 0.022,
+          freq: 1 + Math.floor(rng() * 2),
+          dir: i % 2 === 0 ? 1 : -1,
+          phase: rng() * TWO_PI,
+          alpha: 0.06 + rng() * 0.07,
+          tintIdx: i % 2,
+          seed: ((seed ^ Math.imul(i + 31, 1597334677)) >>> 0)
+        });
+      }
+      return { bands };
+    }
+
+    function buildStarField(seed) {
+      const rng = mulberry32((seed ^ 0xC2B2AE35) >>> 0);
+      const dust = [];
+      for (let i = 0; i < 42; i++) {
+        dust.push({
+          x: rng(),
+          y: rng(),
+          r: 0.5 + rng() * 0.95,
+          alpha: 0.08 + rng() * 0.26,
+          phase: rng() * TWO_PI,
+          rate: 1 + Math.floor(rng() * 2)
+        });
+      }
+      return dust;
+    }
+
+    // =========================================================================
+    // 5. SCENE LAYOUT, MOTION ENVELOPE & TYPOGRAPHY LAYER
+    // =========================================================================
+    const measureCanvas = document.createElement('canvas');
+    const measureCtx = measureCanvas.getContext('2d');
+
+    function buildSceneLayout(text, width, height, seed, opts = {}) {
+      const raw = String(text || '').replace(/\s+/g, ' ').trim();
+      const words = raw ? raw.split(' ') : [];
+      const isPoster = !!opts.isPoster;
+
+      const padX = width * (isPoster ? 0.11 : 0.08);
+      const maxW = Math.max(120, width - padX * 2);
+      const maxH = height * (isPoster ? 0.56 : 0.54);
+
+      // Wrap words cleanly across lines if multiple words are entered
+      const makeLines = (fs) => {
+        measureCtx.font = `700 ${fs}px ${FONT_SERIF}`;
+        const spaceW = measureCtx.measureText(' ').width || fs * 0.28;
+        const lines = [];
+        let cur = [];
+        let curW = 0;
+        for (let i = 0; i < words.length; i++) {
+          const w = words[i];
+          const ww = measureCtx.measureText(w).width || w.length * fs * 0.55;
+          if (cur.length && curW + spaceW + ww > maxW) {
+            lines.push({ words: cur, width: curW });
+            cur = [{ text: w, width: ww }];
+            curW = ww;
+          } else {
+            cur.push({ text: w, width: ww });
+            curW += (cur.length > 1 ? spaceW : 0) + ww;
+          }
+        }
+        if (cur.length) lines.push({ words: cur, width: curW });
+        return { lines, spaceW };
+      };
+
+      // Choose largest balanced font size that fits comfortably
+      let fontSize = Math.min(width * (isPoster ? 0.24 : 0.22), height * 0.28, 250);
+      let laid = makeLines(fontSize);
+      for (let iter = 0; iter < 12; iter++) {
+        const longest = laid.lines.reduce((m, l) => Math.max(m, l.width), 0);
+        const totalH = laid.lines.length * fontSize * 1.18;
+        const scaleW = longest > maxW ? (maxW / longest) : 1;
+        const scaleH = totalH > maxH ? (maxH / totalH) : 1;
+        const s = Math.min(scaleW, scaleH);
+        if (s >= 0.985) break;
+        fontSize = Math.max(28, fontSize * s * 0.96);
+        laid = makeLines(fontSize);
+      }
+
+      const lineH = fontSize * 1.16;
+      const totalBlockH = Math.max(1, laid.lines.length) * lineH;
+      const startY = (height - totalBlockH) * 0.5 + fontSize * 0.84;
+
+      const allLetters = [];
+      const wordGroups = [];
+      let globalIdx = 0;
+
+      measureCtx.font = `700 ${fontSize}px ${FONT_SERIF}`;
+
+      for (let li = 0; li < laid.lines.length; li++) {
+        const line = laid.lines[li];
+        let cursorX = (width - line.width) * 0.5;
+        const baseY = startY + li * lineH;
+
+        for (let wi = 0; wi < line.words.length; wi++) {
+          const wObj = line.words[wi];
+          const grp = { letters: [], wordText: wObj.text };
+
+          for (let ci = 0; ci < wObj.text.length; ci++) {
+            const ch = wObj.text[ci];
+            const chW = measureCtx.measureText(ch).width || fontSize * 0.52;
+            const glyph = sampleGlyphContours(ch);
+            const lSeed = hashString(`${seed}:${li}:${wi}:${ci}:${ch}`);
+
+            const letter = {
+              ch,
+              globalIdx,
+              x: cursorX,
+              y: baseY,
+              w: chW,
+              cx: cursorX + chW * 0.5,
+              cy: baseY - fontSize * 0.34,
+              fontSize,
+              seed: lSeed,
+              storm: buildLetterStorm(glyph, lSeed),
+              lilies: buildLetterLilies(glyph, lSeed, globalIdx),
+              constellation: buildLetterConstellation(glyph, lSeed)
+            };
+
+            allLetters.push(letter);
+            grp.letters.push(letter);
+            cursorX += chW;
+            globalIdx++;
+          }
+
+          wordGroups.push(grp);
+          cursorX += laid.spaceW;
+        }
+      }
+
+      return {
+        text: raw,
+        width,
+        height,
+        fontSize,
+        allLetters,
+        wordGroups,
+        rainField: buildRainField(seed),
+        debrisField: buildDebrisField(seed),
+        fireflyField: buildFireflyField(seed),
+        mistField: buildMistField(seed),
+        starField: buildStarField(seed)
+      };
+    }
+
+    function computeLetterMotion(letter, total, opts) {
+      const preset = opts.preset || 'breathe';
+      const u = opts.u || 0;
+
+      if (preset === 'live') {
+        const anim = opts.liveAnims && opts.liveAnims.get(letter.globalIdx);
+        return {
+          grow: anim ? anim.grow : 1,
+          textAlpha: anim ? anim.textAlpha : 1,
+          offsetY: anim ? anim.offsetY : 0
+        };
+      }
+
+      if (preset === 'grow') {
+        const stagger = total > 1 ? (letter.globalIdx / (total - 1)) * 0.14 : 0;
+        const up = smoothstep(0.03 + stagger, 0.36 + stagger, u);
+        const down = 1 - smoothstep(0.64 + stagger * 0.5, 0.95, u);
+        const g = clamp(up * down, 0, 1);
+        return { grow: g, textAlpha: 0.25 + 0.75 * smoothstep(0, 0.3, g), offsetY: (1 - g) * letter.fontSize * 0.04 };
+      }
+
+      if (preset === 'typed') {
+        const n = Math.max(1, total);
+        const startT = 0.05 + (letter.globalIdx / n) * 0.44;
+        const inP = smoothstep(startT, startT + 0.10, u);
+        const outP = 1 - smoothstep(0.76 + (letter.globalIdx / n) * 0.10, 0.94, u);
+        const g = clamp(inP * outP, 0, 1);
+        return {
+          grow: g,
+          textAlpha: smoothstep(startT - 0.02, startT + 0.04, u) * (1 - smoothstep(0.84, 0.96, u)),
+          offsetY: (1 - inP) * letter.fontSize * 0.06
+        };
+      }
+
+      if (preset === 'scatter' && opts.motif === 'constellations') {
+        const off = letter.constellation.scatterOffset;
+        const p = (u + off) % 1;
+        const g = Math.sin(p * Math.PI);
+        return { grow: 0.18 + 0.82 * g * g, textAlpha: 1, offsetY: 0 };
+      }
+
+      return { grow: 1, textAlpha: 1, offsetY: 0 };
+    }
+
+    function drawTypographyLayer(ctx, scene, pal, letterData) {
+      if (!scene.allLetters.length) return;
+      ctx.save();
+      ctx.font = `700 ${scene.fontSize}px ${FONT_SERIF}`;
+      ctx.textBaseline = 'alphabetic';
+
+      for (let i = 0; i < scene.allLetters.length; i++) {
+        const L = scene.allLetters[i];
+        const m = letterData.get(L.globalIdx);
+        if (!m || m.textAlpha <= 0.01) continue;
+        ctx.fillStyle = hexToRgba(pal.text, m.textAlpha);
+        ctx.fillText(L.ch, L.x, L.y + m.offsetY);
+      }
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 6. MOTIF 1: STORM & RAIN RENDERER
+    // =========================================================================
+    function createGraphicStrike(x0, y0, x1, y1, seed, baseWidth) {
+      const rng = mulberry32((seed ^ 0x6C8E9CF5) >>> 0);
+      const segs = 12;
+      const trunk = [{ x: x0, y: y0 }];
+      const dx = x1 - x0;
+      const dy = y1 - y0;
+      const dist = Math.hypot(dx, dy) || 1;
+      const nx = -dy / dist;
+      const ny = dx / dist;
+
+      let drift = 0;
+      for (let i = 1; i < segs; i++) {
+        const t = i / segs;
+        const env = Math.sin(t * Math.PI);
+        drift = drift * 0.45 + (rng() - 0.5) * dist * 0.16;
+        trunk.push({
+          x: lerp(x0, x1, t) + nx * drift * env,
+          y: lerp(y0, y1, t) + ny * drift * env
+        });
+      }
+      trunk.push({ x: x1, y: y1 });
+
+      const forks = [];
+      const forkCount = 2 + Math.floor(rng() * 2);
+      for (let f = 0; f < forkCount; f++) {
+        const startIdx = 2 + Math.floor(rng() * (segs - 5));
+        const origin = trunk[startIdx];
+        const side = f % 2 === 0 ? -1 : 1;
+        const fLen = dist * (0.18 + rng() * 0.22);
+        const fAng = Math.PI * 0.5 + side * (0.35 + rng() * 0.55);
+        const fPts = [{ x: origin.x, y: origin.y }];
+        let px = origin.x;
+        let py = origin.y;
+        const fSegs = 5;
+        for (let k = 1; k <= fSegs; k++) {
+          const stepL = fLen / fSegs;
+          const jitter = (rng() - 0.5) * 0.45;
+          px += Math.cos(fAng + jitter) * stepL;
+          py += Math.sin(fAng + jitter) * stepL;
+          fPts.push({ x: px, y: py });
+        }
+        forks.push({ pts: fPts, width: baseWidth * (0.45 + rng() * 0.2) });
+      }
+
+      return { trunk, forks, width: baseWidth };
+    }
+
+    function drawTaperedPolygon(ctx, pts, startW, endW, fillStyle) {
+      if (pts.length < 2) return;
+      const left = [];
+      const right = [];
+      for (let i = 0; i < pts.length; i++) {
+        const t = i / (pts.length - 1);
+        const halfW = lerp(startW, endW, t) * 0.5;
+        const p0 = pts[Math.max(0, i - 1)];
+        const p1 = pts[Math.min(pts.length - 1, i + 1)];
+        const dx = p1.x - p0.x;
+        const dy = p1.y - p0.y;
+        const len = Math.hypot(dx, dy) || 1;
+        const nx = -dy / len;
+        const ny = dx / len;
+        left.push({ x: pts[i].x + nx * halfW, y: pts[i].y + ny * halfW });
+        right.push({ x: pts[i].x - nx * halfW, y: pts[i].y - ny * halfW });
+      }
+
+      ctx.fillStyle = fillStyle;
+      ctx.beginPath();
+      ctx.moveTo(left[0].x, left[0].y);
+      for (let i = 1; i < left.length; i++) ctx.lineTo(left[i].x, left[i].y);
+      for (let i = right.length - 1; i >= 0; i--) ctx.lineTo(right[i].x, right[i].y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // Realistic ignition -> dip -> after-flash -> fade envelope
+    function flashEnvelope(p) {
+      if (p <= 0 || p >= 1) return 0;
+      if (p < 0.14) return p / 0.14;
+      if (p < 0.28) return lerp(1.0, 0.28, (p - 0.14) / 0.14);
+      if (p < 0.42) return lerp(0.28, 0.88, (p - 0.28) / 0.14);
+      return Math.pow(1 - (p - 0.42) / 0.58, 1.8) * 0.88;
+    }
+
+    function drawGraphicStrike(ctx, strike, intensity, pal) {
+      if (intensity <= 0.02) return;
+      ctx.save();
+      drawTaperedPolygon(ctx, strike.trunk, strike.width * 1.45, 0.8, hexToRgba(pal.primary, intensity * 0.42));
+      drawTaperedPolygon(ctx, strike.trunk, strike.width, 0.5, hexToRgba(pal.accent, intensity));
+      for (let i = 0; i < strike.forks.length; i++) {
+        const fk = strike.forks[i];
+        drawTaperedPolygon(ctx, fk.pts, fk.width, 0.4, hexToRgba(pal.accent, intensity * 0.85));
+      }
+      ctx.restore();
+    }
+
+    function drawStormSwallow(ctx, x, y, heading, flap, size, pal) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(heading);
+      const wing = Math.sin(flap) * size * 0.72;
+      ctx.fillStyle = pal.accent;
+
+      ctx.beginPath();
+      ctx.moveTo(size * 0.9, 0);
+      ctx.quadraticCurveTo(size * 0.2, -size * 0.25, -size * 0.6, -size * 0.08);
+      ctx.lineTo(-size * 1.15, -size * 0.34);
+      ctx.lineTo(-size * 0.72, 0);
+      ctx.lineTo(-size * 1.15, size * 0.34);
+      ctx.lineTo(-size * 0.6, size * 0.08);
+      ctx.quadraticCurveTo(size * 0.2, size * 0.25, size * 0.9, 0);
+      ctx.closePath();
+      ctx.fill();
+
+      // Swept scythe wings
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = Math.max(1.8, size * 0.16);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(size * 0.15, 0);
+      ctx.quadraticCurveTo(-size * 0.1, -size * 0.75 + wing * 0.4, -size * 0.85, -size * 1.2 + wing);
+      ctx.moveTo(size * 0.15, 0);
+      ctx.quadraticCurveTo(-size * 0.1, size * 0.75 - wing * 0.4, -size * 0.85, size * 1.2 - wing);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGustStreamlines(ctx, scene, pal, u, overPass) {
+      const W = scene.width;
+      const H = scene.height;
+      const list = scene.debrisField.streamlines;
+      ctx.save();
+      ctx.lineCap = 'round';
+
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        if (s.over !== overPass) continue;
+        const p = (u + s.phase) % 1;
+        const headX = lerp(-0.22, 1.28, p) * W;
+        const lenPx = s.len * W;
+        const env = Math.sin(p * Math.PI);
+        if (env <= 0.02) continue;
+
+        ctx.strokeStyle = hexToRgba(overPass ? pal.accent : pal.primary, s.alpha * env);
+        ctx.lineWidth = overPass ? 1.35 : 0.95;
+        ctx.beginPath();
+        const steps = 16;
+        for (let k = 0; k <= steps; k++) {
+          const frac = k / steps;
+          const px = headX - frac * lenPx;
+          const wave = Math.sin((px / W) * Math.PI * 2.2 + s.phase * TWO_PI) * s.amp * H;
+          const py = s.yBase * H + wave;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawGustPapers(ctx, scene, pal, u, overPass) {
+      const W = scene.width;
+      const H = scene.height;
+      const papers = scene.debrisField.papers;
+      const sheetFront = pal.light ? mixHex(pal.bg, '#FFFFFF', 0.65) : mixHex(pal.accent, '#FFFFFF', 0.35);
+      const sheetBack = pal.light ? mixHex(pal.secondary, pal.bg, 0.55) : mixHex(pal.primary, pal.bg, 0.42);
+      const inkLine = pal.light ? pal.text : pal.bg;
+
+      ctx.save();
+      for (let i = 0; i < papers.length; i++) {
+        const p = papers[i];
+        if (p.over !== overPass) continue;
+        const prog = (u * p.speed + p.phase) % 1;
+        const env = smoothstep(0.0, 0.08, prog) * (1 - smoothstep(0.90, 1.0, prog));
+        if (env <= 0.01) continue;
+
+        const x = lerp(-0.12, 1.14, prog) * W;
+        const y = (p.yBase + Math.sin(prog * TWO_PI + p.rotPhase) * p.arcAmp - prog * 0.07) * H;
+        const rot = p.rotPhase + prog * TWO_PI * p.spinRate;
+        const flip = Math.cos(p.flipPhase + prog * TWO_PI * p.flipRate);
+        const scaleY = Math.max(0.14, Math.abs(flip));
+        const isFront = flip >= 0;
+
+        const pw = p.w * W;
+        const ph = p.h * H;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(rot);
+        ctx.scale(1, scaleY);
+        ctx.globalAlpha = env * (overPass ? 0.92 : 0.72);
+
+        if (p.kind === 'scrap') {
+          ctx.fillStyle = isFront ? sheetFront : sheetBack;
+          ctx.beginPath();
+          ctx.moveTo(-pw * 0.5, -ph * 0.4);
+          ctx.lineTo(pw * 0.5, -ph * 0.5);
+          ctx.lineTo(pw * 0.38, ph * 0.5);
+          ctx.lineTo(-pw * 0.42, ph * 0.35);
+          ctx.closePath();
+          ctx.fill();
+        } else {
+          const ear = p.dogEar ? pw * 0.24 : 0;
+          ctx.fillStyle = isFront ? sheetFront : sheetBack;
+          ctx.strokeStyle = hexToRgba(pal.secondary, 0.45);
+          ctx.lineWidth = 0.9;
+          ctx.beginPath();
+          ctx.moveTo(-pw * 0.5, -ph * 0.5);
+          ctx.lineTo(pw * 0.5 - ear, -ph * 0.5);
+          if (ear > 0) ctx.lineTo(pw * 0.5, -ph * 0.5 + ear);
+          ctx.lineTo(pw * 0.5, ph * 0.5);
+          ctx.lineTo(-pw * 0.5, ph * 0.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+
+          if (ear > 0) {
+            ctx.fillStyle = hexToRgba(pal.secondary, 0.28);
+            ctx.beginPath();
+            ctx.moveTo(pw * 0.5 - ear, -ph * 0.5);
+            ctx.lineTo(pw * 0.5 - ear, -ph * 0.5 + ear);
+            ctx.lineTo(pw * 0.5, -ph * 0.5 + ear);
+            ctx.closePath();
+            ctx.fill();
+          }
+
+          if (isFront) {
+            ctx.strokeStyle = hexToRgba(inkLine, 0.32);
+            ctx.lineWidth = 0.85;
+            for (let ln = 0; ln < p.lines; ln++) {
+              const ly = lerp(-ph * 0.26, ph * 0.28, ln / Math.max(1, p.lines - 1));
+              const endX = ln === p.lines - 1 ? pw * 0.1 : pw * 0.32;
+              ctx.beginPath();
+              ctx.moveTo(-pw * 0.32, ly);
+              ctx.lineTo(endX, ly);
+              ctx.stroke();
+            }
+          }
+        }
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    function renderStormScene(ctx, scene, pal, opts) {
+      const W = scene.width;
+      const H = scene.height;
+      const preset = opts.preset || 'breathe';
+      const u = opts.u || 0;
+      const timeSec = opts.timeSec || 0;
+      const totalL = scene.allLetters.length;
+
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const letterData = new Map();
+      for (let i = 0; i < totalL; i++) {
+        const L = scene.allLetters[i];
+        letterData.set(L.globalIdx, computeLetterMotion(L, totalL, { ...opts, motif: 'storm' }));
+      }
+
+      // Compute storm intensity, slant angle, and active strikes
+      let rainDensity = 1.0;
+      let baseAngleDeg = 13;
+      let sheetFlash = 0;
+      const activeStrikes = [];
+
+      if (preset === 'live') {
+        if (opts.pointer) {
+          const nx = (opts.pointer.x / W) * 2 - 1;
+          baseAngleDeg = 13 + nx * 12;
+        }
+        const liveStrikes = opts.strikes || [];
+        for (let i = 0; i < liveStrikes.length; i++) {
+          const env = flashEnvelope(liveStrikes[i].progress);
+          if (env > 0.01) {
+            activeStrikes.push({ geom: liveStrikes[i].geom, env });
+            sheetFlash = Math.max(sheetFlash, env * 0.16);
+          }
+        }
+      } else if (preset === 'grow') {
+        rainDensity = 0.25 + 0.95 * Math.sin(u * Math.PI);
+        const sP = (u - 0.38) / 0.16;
+        const env = flashEnvelope(sP);
+        if (env > 0.01 && totalL) {
+          const L = scene.allLetters[Math.floor(totalL * 0.5)];
+          const ax = L.x + L.storm.strikeAnchor.x * L.fontSize;
+          const ay = L.y + L.storm.strikeAnchor.y * L.fontSize;
+          activeStrikes.push({ geom: createGraphicStrike(ax - W * 0.06, -16, ax, ay, L.seed, Math.min(W, H) * 0.0085), env });
+          sheetFlash = env * 0.15;
+        }
+      } else if (preset === 'wind') {
+        // Gust: sweeping wind front + flying papers
+        const gustWave = 0.5 - 0.5 * Math.cos(u * TWO_PI);
+        baseAngleDeg = lerp(16, 44, gustWave);
+        rainDensity = lerp(0.85, 1.25, gustWave);
+      } else if (preset === 'reach') {
+        // Searchlight & Rolling Thunder
+        baseAngleDeg = 14 + Math.sin(u * TWO_PI) * 4;
+      } else if (preset === 'scatter') {
+        // Heat lightning: quiet sheet flashes across the horizon
+        const f1 = flashEnvelope(((u + 0.12) % 1) / 0.18);
+        const f2 = flashEnvelope(((u + 0.62) % 1) / 0.16);
+        sheetFlash = Math.max(f1 * 0.24, f2 * 0.20);
+      } else {
+        // Breathe / Typed / Visitor: calm periodic strike
+        const p1 = (u - 0.28) / 0.15;
+        const env1 = flashEnvelope(p1);
+        if (env1 > 0.01 && totalL) {
+          const L = scene.allLetters[Math.floor(totalL * 0.45)];
+          const ax = L.x + L.storm.strikeAnchor.x * L.fontSize;
+          const ay = L.y + L.storm.strikeAnchor.y * L.fontSize;
+          activeStrikes.push({ geom: createGraphicStrike(ax - W * 0.04, -16, ax, ay, L.seed, Math.min(W, H) * 0.008), env: env1 });
+          sheetFlash = env1 * 0.13;
+        }
+      }
+
+      // Rolling Thunder illumination wave (for Searchlight preset)
+      let beamOriginX = W * 0.5;
+      let beamOriginY = -H * 0.08;
+      let beamTargetX = W * 0.5;
+      let beamTargetY = H * 0.65;
+      let beamAngle = Math.PI * 0.5;
+      let beamHalfSpread = 0.16;
+
+      if (preset === 'reach') {
+        const sweep = Math.sin(u * TWO_PI);
+        beamOriginX = W * (0.5 + sweep * 0.12);
+        beamTargetX = W * (0.5 - sweep * 0.48);
+        beamAngle = Math.atan2(beamTargetY - beamOriginY, beamTargetX - beamOriginX);
+
+        // Two opposing rolling thunder clouds illuminating background sky
+        const rt1X = lerp(-0.2, 1.2, u) * W;
+        const rt1E = Math.pow(Math.sin(u * Math.PI), 2) * 0.16;
+        const rt2U = (u + 0.5) % 1;
+        const rt2X = lerp(1.2, -0.2, rt2U) * W;
+        const rt2E = Math.pow(Math.sin(rt2U * Math.PI), 2) * 0.12;
+
+        const g1 = ctx.createRadialGradient(rt1X, H * 0.28, 10, rt1X, H * 0.28, W * 0.55);
+        g1.addColorStop(0, hexToRgba(pal.primary, rt1E));
+        g1.addColorStop(1, hexToRgba(pal.primary, 0));
+        ctx.fillStyle = g1;
+        ctx.fillRect(0, 0, W, H);
+
+        const g2 = ctx.createRadialGradient(rt2X, H * 0.36, 10, rt2X, H * 0.36, W * 0.48);
+        g2.addColorStop(0, hexToRgba(pal.accent, rt2E));
+        g2.addColorStop(1, hexToRgba(pal.accent, 0));
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Subtle atmospheric sheet flash
+      if (sheetFlash > 0.005) {
+        const sg = ctx.createRadialGradient(W * 0.5, H * 0.22, 10, W * 0.5, H * 0.35, W * 0.85);
+        sg.addColorStop(0, hexToRgba(pal.accent, sheetFlash));
+        sg.addColorStop(1, hexToRgba(pal.primary, 0));
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      // Searchlight Volumetric Cone (behind typography)
+      if (preset === 'reach') {
+        ctx.save();
+        const coneLen = Math.hypot(W, H) * 1.15;
+        const a1 = beamAngle - beamHalfSpread;
+        const a2 = beamAngle + beamHalfSpread;
+        const cg = ctx.createLinearGradient(beamOriginX, beamOriginY, beamOriginX + Math.cos(beamAngle) * coneLen, beamOriginY + Math.sin(beamAngle) * coneLen);
+        cg.addColorStop(0, hexToRgba(pal.accent, 0.24));
+        cg.addColorStop(0.55, hexToRgba(pal.primary, 0.11));
+        cg.addColorStop(1, hexToRgba(pal.primary, 0));
+        ctx.fillStyle = cg;
+        ctx.beginPath();
+        ctx.moveTo(beamOriginX, beamOriginY);
+        ctx.lineTo(beamOriginX + Math.cos(a1) * coneLen, beamOriginY + Math.sin(a1) * coneLen);
+        ctx.lineTo(beamOriginX + Math.cos(a2) * coneLen, beamOriginY + Math.sin(a2) * coneLen);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Helper to test searchlight illumination at (x, y)
+      const beamBoostAt = (x, y) => {
+        if (preset !== 'reach') return 0;
+        const ang = Math.atan2(y - beamOriginY, x - beamOriginX);
+        const diff = Math.abs(ang - beamAngle);
+        return clamp(1 - diff / (beamHalfSpread * 1.05), 0, 1);
+      };
+
+      // Rain rendering pass
+      const drawRainPass = (minDepth, maxDepth) => {
+        ctx.save();
+        ctx.lineCap = 'round';
+        const rad = (baseAngleDeg * Math.PI) / 180;
+        const sinA = Math.sin(rad);
+        const cosA = Math.cos(rad);
+        const rainT = preset === 'live' ? timeSec * 0.42 : u;
+        const stretch = preset === 'wind' ? 1.35 : 1.0;
+
+        for (let i = 0; i < scene.rainField.length; i++) {
+          const d = scene.rainField[i];
+          if (d.depth < minDepth || d.depth > maxDepth) continue;
+          if (rainDensity < 1 && (i % 10) / 10 > rainDensity) continue;
+
+          const prog = (d.y0 + rainT * d.speed) % 1;
+          const y = prog * (H + 140) - 70;
+          const xRaw = (d.x0 + (rainT * d.speed * (sinA / Math.max(0.3, cosA))) * (H / W)) % 1;
+          const x = ((xRaw + 1) % 1) * (W + 180) - 90;
+          const len = d.len * H * stretch;
+
+          const bBoost = beamBoostAt(x, y);
+          const col = bBoost > 0.25 ? pal.accent : (d.depth === 2 ? pal.primary : pal.secondary);
+          const al = clamp(d.alpha + sheetFlash * 0.9 + bBoost * 0.45, 0, 0.92);
+
+          ctx.strokeStyle = hexToRgba(col, al);
+          ctx.lineWidth = d.width + bBoost * 0.45;
+          ctx.beginPath();
+          ctx.moveTo(x, y);
+          ctx.lineTo(x - sinA * len, y - cosA * len);
+          ctx.stroke();
+        }
+        ctx.restore();
+      };
+
+      // Back rain layers
+      drawRainPass(0, 1);
+
+      // Gust background streamlines & papers
+      if (preset === 'wind') {
+        drawGustStreamlines(ctx, scene, pal, u, false);
+        drawGustPapers(ctx, scene, pal, u, false);
+      }
+
+      // Typography
+      drawTypographyLayer(ctx, scene, pal, letterData);
+
+      // Lettertop micro-splashes & bottom-serif drips
+      ctx.save();
+      const radWind = (baseAngleDeg * Math.PI) / 180;
+      const windDx = Math.sin(radWind);
+      const tLoop = preset === 'live' ? timeSec * 0.4 : u;
+
+      for (let i = 0; i < totalL; i++) {
+        const L = scene.allLetters[i];
+        const m = letterData.get(L.globalIdx);
+        if (m.grow <= 0.1) continue;
+        const fs = L.fontSize;
+
+        // Top splashes
+        for (let s = 0; s < L.storm.splashes.length; s++) {
+          const sp = L.storm.splashes[s];
+          const p = (tLoop * sp.rate + sp.phase) % 1;
+          if (p > 0.42) continue;
+          const spT = p / 0.42;
+          const sx = L.x + sp.x * fs;
+          const sy = L.y + sp.y * fs + m.offsetY;
+          const r = sp.size * fs * (0.4 + spT * 1.4);
+          const al = (1 - spT) * (0.48 + beamBoostAt(sx, sy) * 0.4) * m.grow;
+
+          ctx.strokeStyle = hexToRgba(pal.accent, al);
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx - r * 0.7 + windDx * r * 0.8, sy - r * 0.8);
+          ctx.moveTo(sx, sy);
+          ctx.lineTo(sx + r * 0.7 + windDx * r * 1.1, sy - r * 0.65);
+          ctx.stroke();
+        }
+
+        // Bottom serif drips
+        for (let d = 0; d < L.storm.drips.length; d++) {
+          const dr = L.storm.drips[d];
+          const p = (tLoop + dr.phase) % 1;
+          const bx = L.x + dr.x * fs;
+          const by = L.y + dr.y * fs + m.offsetY;
+          const bLit = beamBoostAt(bx, by);
+          const col = bLit > 0.25 ? pal.accent : pal.primary;
+
+          if (p < 0.52) {
+            const swell = p / 0.52;
+            const radBead = dr.size * fs * (0.35 + swell * 0.65);
+            ctx.fillStyle = hexToRgba(col, (0.35 + swell * 0.35 + bLit * 0.3) * m.grow);
+            ctx.beginPath();
+            ctx.ellipse(bx, by + radBead * 0.9, radBead * 0.72, radBead * 1.15, 0, 0, TWO_PI);
+            ctx.fill();
+          } else {
+            const fallT = (p - 0.52) / 0.48;
+            const dy = fallT * fallT * dr.dropDist * fs;
+            const dx = fallT * windDx * dr.dropDist * fs * (preset === 'wind' ? 1.4 : 0.35);
+            const fade = 1 - smoothstep(0.65, 1.0, fallT);
+            ctx.strokeStyle = hexToRgba(col, fade * (0.55 + bLit * 0.3) * m.grow);
+            ctx.lineWidth = Math.max(0.9, dr.size * fs * 0.55);
+            ctx.beginPath();
+            ctx.moveTo(bx + dx, by + dy);
+            ctx.lineTo(bx + dx * 0.88, by + Math.max(0, dy - fs * 0.055));
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+
+      // Foreground rain & Gust foreground papers
+      drawRainPass(2, 2);
+      if (preset === 'wind') {
+        drawGustStreamlines(ctx, scene, pal, u, true);
+        drawGustPapers(ctx, scene, pal, u, true);
+      }
+
+      // Dramatic tapered graphic lightning strikes
+      for (let i = 0; i < activeStrikes.length; i++) {
+        drawGraphicStrike(ctx, activeStrikes[i].geom, activeStrikes[i].env, pal);
+      }
+
+      // Storm Swallow Visitor
+      if (preset === 'visit') {
+        const sx = lerp(-W * 0.1, W * 1.12, u);
+        const sy = H * 0.34 - Math.sin(u * TWO_PI) * H * 0.12;
+        const vx = W * 1.22;
+        const vy = -Math.cos(u * TWO_PI) * TWO_PI * H * 0.12;
+        drawStormSwallow(ctx, sx, sy, Math.atan2(vy, vx), u * TWO_PI * 7, Math.min(W, H) * 0.024, pal);
+      }
+    }
+
+    // =========================================================================
+    // 7. MOTIF 2: GOUACHE & INK LINEWORK SPIDER LILIES (HIGANBANA)
+    // =========================================================================
+    function deriveGouachePalette(pal) {
+      return {
+        underWash: mixHex(pal.primary, pal.accent, pal.light ? 0.52 : 0.36),
+        backPetal: mixHex(pal.primary, pal.bg, pal.light ? 0.18 : 0.28),
+        frontPetal: pal.primary,
+        inkLine: pal.light ? mixHex(pal.accent, '#FFFFFF', 0.45) : pal.accent,
+        anther: pal.accent,
+        stemDark: pal.secondary,
+        stemHighlight: mixHex(pal.secondary, pal.accent, 0.45),
+        leafBack: mixHex(pal.secondary, pal.bg, 0.25),
+        leafFront: pal.secondary
+      };
+    }
+
+    function drawGouacheStem(ctx, ax, ay, cx, cy, tx, ty, thickness, grow, gPal, seed, boilF) {
+      if (grow <= 0.02) return;
+      const steps = 12;
+      const maxStep = Math.max(2, Math.round(steps * grow));
+      const pts = [];
+      for (let i = 0; i <= maxStep; i++) {
+        const t = (i / steps);
+        const p = qBez({ x: ax, y: ay }, { x: cx, y: cy }, { x: tx, y: ty }, t);
+        const j = i === 0 ? 0 : 1.1;
+        pts.push({
+          x: p.x + boilScalar(seed + i * 11, boilF) * j,
+          y: p.y + boilScalar(seed + i * 17 + 3, boilF) * j
+        });
+      }
+
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      // Main gouache stalk
+      ctx.strokeStyle = gPal.stemDark;
+      ctx.lineWidth = Math.max(1.8, thickness);
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.stroke();
+
+      // Delicate pale inner highlight line
+      ctx.strokeStyle = hexToRgba(gPal.stemHighlight, 0.45);
+      ctx.lineWidth = Math.max(0.7, thickness * 0.28);
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x - thickness * 0.15, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x - thickness * 0.15, pts[i].y);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGouacheLeaf(ctx, ax, ay, angle, len, width, curve, grow, gPal, seed, boilF) {
+      if (grow <= 0.04) return;
+      const L = len * easeOutCubic(grow);
+      const W = width * easeOutCubic(grow);
+      const cos = Math.cos(angle);
+      const sin = Math.sin(angle);
+      const nx = -sin;
+      const ny = cos;
+
+      const jx = boilScalar(seed + 5, boilF) * 1.15;
+      const jy = boilScalar(seed + 9, boilF) * 1.15;
+      const midX = ax + cos * L * 0.52 + nx * curve * L * 0.32 + jx;
+      const midY = ay + sin * L * 0.52 + ny * curve * L * 0.32 + jy;
+      const tipX = ax + cos * L + nx * curve * L * 0.26 + jx * 1.3;
+      const tipY = ay + sin * L + ny * curve * L * 0.26 + jy * 1.3;
+
+      ctx.save();
+      ctx.fillStyle = gPal.leafFront;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo(midX + nx * W, midY + ny * W, tipX, tipY);
+      ctx.quadraticCurveTo(midX - nx * W, midY - ny * W, ax, ay);
+      ctx.closePath();
+      ctx.fill();
+
+      // Center ink vein
+      ctx.strokeStyle = hexToRgba(gPal.stemHighlight, 0.55);
+      ctx.lineWidth = Math.max(0.7, W * 0.18);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.quadraticCurveTo(midX, midY, lerp(ax, tipX, 0.86), lerp(ay, tipY, 0.86));
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGouachePetal(ctx, x, y, ang, len, width, curl, ruffle, fillCol, inkCol, drawInk, seed, boilF) {
+      const cos = Math.cos(ang);
+      const sin = Math.sin(ang);
+      const nx = -sin;
+      const ny = cos;
+
+      const j1 = boilScalar(seed + 1, boilF) * 1.1;
+      const j2 = boilScalar(seed + 7, boilF) * 1.1;
+
+      const c1x = x + cos * len * 0.42 + nx * (curl * len * 0.22 + width * (1 + ruffle)) + j1;
+      const c1y = y + sin * len * 0.42 + ny * (curl * len * 0.22 + width * (1 + ruffle)) + j2;
+      const c2x = x + cos * len * 0.48 + nx * (curl * len * 0.20 - width * (1 - ruffle * 0.5)) - j1 * 0.6;
+      const c2y = y + sin * len * 0.48 + ny * (curl * len * 0.20 - width * (1 - ruffle * 0.5)) + j2 * 0.6;
+
+      // Recurved pointed higanbana petal tip
+      const tipX = x + cos * len + nx * curl * len * 0.46 + j1 * 1.3;
+      const tipY = y + sin * len + ny * curl * len * 0.46 + j2 * 1.3;
+
+      ctx.fillStyle = fillCol;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(c1x, c1y, tipX, tipY);
+      ctx.quadraticCurveTo(c2x, c2y, x, y);
+      ctx.closePath();
+      ctx.fill();
+
+      if (drawInk) {
+        ctx.strokeStyle = hexToRgba(inkCol, 0.72);
+        ctx.lineWidth = Math.max(0.75, width * 0.16);
+        ctx.beginPath();
+        ctx.moveTo(x + cos * len * 0.1, y + sin * len * 0.1);
+        ctx.quadraticCurveTo(
+          x + cos * len * 0.46 + nx * curl * len * 0.22 + j1 * 0.5,
+          y + sin * len * 0.46 + ny * curl * len * 0.22 + j2 * 0.5,
+          lerp(x, tipX, 0.84),
+          lerp(y, tipY, 0.84)
+        );
+        ctx.stroke();
+      }
+    }
+
+    function drawGouacheSpiderLily(ctx, tx, ty, crownAngle, sc, bloomGrow, stem, gPal, boilF, outDewTips) {
+      if (bloomGrow <= 0.03) return;
+      const bg = easeOutCubic(bloomGrow);
+      const baseAng = crownAngle - Math.PI * 0.5;
+      const isBud = stem.kind === 'bud';
+
+      ctx.save();
+
+      // 1. Soft off-register pastel gouache under-wash halo
+      if (!isBud) {
+        ctx.fillStyle = hexToRgba(gPal.underWash, 0.26 * bg);
+        ctx.beginPath();
+        ctx.ellipse(
+          tx + boilScalar(stem.seed + 3, boilF) * 1.4,
+          ty - sc * 0.16 * bg + boilScalar(stem.seed + 4, boilF) * 1.4,
+          sc * 0.68 * bg,
+          sc * 0.44 * bg,
+          crownAngle,
+          0,
+          TWO_PI
+        );
+        ctx.fill();
+      }
+
+      // 2. Back petals (slightly deeper matte gouache)
+      for (let p = 0; p < stem.petals.length; p++) {
+        const pt = stem.petals[p];
+        if (!pt.back) continue;
+        const pAng = baseAng + pt.angle * (isBud ? 0.55 : lerp(0.35, 1.0, bg));
+        drawGouachePetal(
+          ctx, tx, ty, pAng,
+          sc * pt.len * bg,
+          sc * pt.width * bg,
+          pt.curl * bg,
+          pt.ruffle,
+          gPal.backPetal,
+          gPal.inkLine,
+          false,
+          pt.seed,
+          boilF
+        );
+      }
+
+      // 3. Foreground ruffled petals with delicate pale inner ink creases
+      for (let p = 0; p < stem.petals.length; p++) {
+        const pt = stem.petals[p];
+        if (pt.back) continue;
+        const pAng = baseAng + pt.angle * (isBud ? 0.55 : lerp(0.35, 1.0, bg));
+        drawGouachePetal(
+          ctx, tx, ty, pAng,
+          sc * pt.len * bg,
+          sc * pt.width * bg,
+          pt.curl * bg,
+          pt.ruffle,
+          gPal.frontPetal,
+          gPal.inkLine,
+          true,
+          pt.seed,
+          boilF
+        );
+      }
+
+      // 4. Small botanical calyx cup at crown base
+      ctx.fillStyle = gPal.stemDark;
+      ctx.beginPath();
+      ctx.ellipse(tx, ty + sc * 0.04, sc * 0.14 * bg, sc * 0.09 * bg, crownAngle, 0, TWO_PI);
+      ctx.fill();
+
+      // 5. Long calligraphic arching stamens with tilted gouache pollen anthers
+      const stamenGrow = smoothstep(0.18, 1.0, bloomGrow);
+      if (stamenGrow > 0.02) {
+        const sg = easeOutCubic(stamenGrow);
+        ctx.lineCap = 'round';
+        for (let s = 0; s < stem.stamens.length; s++) {
+          const stm = stem.stamens[s];
+          const sAng = baseAng + stm.angle * lerp(0.45, 1.0, sg);
+          const sLen = sc * stm.len * sg;
+          const cos = Math.cos(sAng);
+          const sin = Math.sin(sAng);
+          const nx = -sin;
+          const ny = cos;
+
+          const jx = boilScalar(stm.seed + 2, boilF) * 1.25;
+          const jy = boilScalar(stm.seed + 5, boilF) * 1.25;
+
+          const ctrlX = tx + cos * sLen * 0.56 + nx * stm.arch * sLen * 0.28 + jx * 0.6;
+          const ctrlY = ty + sin * sLen * 0.56 + ny * stm.arch * sLen * 0.28 - sLen * 0.14 + jy * 0.6;
+          const endX = tx + cos * sLen + nx * stm.arch * sLen * 0.42 + jx;
+          const endY = ty + sin * sLen + ny * stm.arch * sLen * 0.42 + jy;
+
+          ctx.strokeStyle = hexToRgba(gPal.frontPetal, 0.88);
+          ctx.lineWidth = Math.max(0.85, sc * 0.022);
+          ctx.beginPath();
+          ctx.moveTo(tx, ty);
+          ctx.quadraticCurveTo(ctrlX, ctrlY, endX, endY);
+          ctx.stroke();
+
+          // Pollen anther capsule
+          const aLen = Math.max(1.8, stm.antherLen * sc * sg);
+          ctx.fillStyle = gPal.anther;
+          ctx.beginPath();
+          ctx.ellipse(endX, endY, aLen, aLen * 0.46, sAng + stm.antherTilt, 0, TWO_PI);
+          ctx.fill();
+
+          if (outDewTips && stm.hasDew && sg > 0.85) {
+            outDewTips.push({ x: endX, y: endY, phase: stm.dewPhase, seed: stm.seed });
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawEmberMoth(ctx, x, y, heading, flap, size, pal, boilF, seed) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(heading);
+      const wingSpread = 0.32 + 0.68 * Math.abs(Math.sin(flap));
+      const j = boilScalar(seed || 11, boilF) * 0.9;
+      const gPal = deriveGouachePalette(pal);
+
+      // Soft warm gouache halo
+      ctx.fillStyle = hexToRgba(gPal.anther, 0.18);
+      ctx.beginPath();
+      ctx.arc(0, 0, size * 1.2, 0, TWO_PI);
+      ctx.fill();
+
+      // Upper & lower wings (left & right)
+      for (const side of [-1, 1]) {
+        ctx.save();
+        ctx.scale(1, side * wingSpread);
+        ctx.fillStyle = gPal.frontPetal;
+        ctx.beginPath();
+        ctx.moveTo(size * 0.25, 0);
+        ctx.bezierCurveTo(size * 0.65, size * 0.85 + j, -size * 0.25, size * 1.2 + j, -size * 0.45, size * 0.48);
+        ctx.quadraticCurveTo(-size * 0.9, size * 0.65, -size * 0.68, size * 0.14);
+        ctx.closePath();
+        ctx.fill();
+
+        // Pale ink wing veins & eyespot
+        ctx.strokeStyle = hexToRgba(gPal.inkLine, 0.78);
+        ctx.lineWidth = Math.max(0.75, size * 0.055);
+        ctx.beginPath();
+        ctx.moveTo(size * 0.12, size * 0.12);
+        ctx.quadraticCurveTo(size * 0.18, size * 0.6, -size * 0.22, size * 0.72);
+        ctx.stroke();
+
+        ctx.fillStyle = gPal.anther;
+        ctx.beginPath();
+        ctx.arc(size * 0.12, size * 0.56, size * 0.13, 0, TWO_PI);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Moth body
+      ctx.fillStyle = gPal.stemDark;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, size * 0.42, size * 0.12, 0, 0, TWO_PI);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawFirefliesLayer(ctx, scene, pal, u, boilF, overPass) {
+      const W = scene.width;
+      const H = scene.height;
+      const flies = scene.fireflyField;
+      const coreCol = pal.light ? pal.primary : pal.accent;
+      const haloCol = pal.light ? mixHex(pal.primary, pal.accent, 0.4) : pal.primary;
+
+      ctx.save();
+      if (!overPass) {
+        // Subtle warm twilight horizon wash behind letters
+        const dusk = ctx.createLinearGradient(0, H, 0, H * 0.42);
+        dusk.addColorStop(0, hexToRgba(pal.primary, pal.light ? 0.10 : 0.14));
+        dusk.addColorStop(1, hexToRgba(pal.primary, 0));
+        ctx.fillStyle = dusk;
+        ctx.fillRect(0, H * 0.42, W, H * 0.58);
+      }
+
+      for (let i = 0; i < flies.length; i++) {
+        const f = flies[i];
+        if (f.over !== overPass) continue;
+        const p = (u + f.yOffset) % 1;
+        const fade = smoothstep(0.0, 0.14, p) * (1 - smoothstep(0.84, 1.0, p));
+        if (fade <= 0.01) continue;
+
+        const x = (f.xBase + Math.sin(p * TWO_PI * f.swayFreq + f.swayPhase) * f.swayAmp) * W + boilScalar(f.seed + 1, boilF) * 1.1;
+        const y = lerp(0.96, 0.06, p) * H + boilScalar(f.seed + 2, boilF) * 1.1;
+        const pulse = 0.48 + 0.52 * Math.sin(u * TWO_PI * f.pulseRate + f.pulsePhase);
+        const r = Math.max(2.0, f.size * Math.min(W, H)) * (0.85 + 0.3 * pulse);
+        const alpha = fade * (0.45 + 0.55 * pulse);
+
+        // Soft painterly twilight glow
+        const rg = ctx.createRadialGradient(x, y, 0.5, x, y, r * 4.4);
+        rg.addColorStop(0, hexToRgba(coreCol, alpha * 0.85));
+        rg.addColorStop(0.45, hexToRgba(haloCol, alpha * 0.28));
+        rg.addColorStop(1, hexToRgba(haloCol, 0));
+        ctx.fillStyle = rg;
+        ctx.beginPath();
+        ctx.arc(x, y, r * 4.4, 0, TWO_PI);
+        ctx.fill();
+
+        // Crisp gouache firefly core
+        ctx.fillStyle = hexToRgba(coreCol, alpha);
+        ctx.beginPath();
+        ctx.arc(x, y, r * 0.95, 0, TWO_PI);
+        ctx.fill();
+
+        // Trailing ember fleck
+        ctx.fillStyle = hexToRgba(coreCol, alpha * 0.42);
+        ctx.beginPath();
+        ctx.arc(x - Math.cos(p * TWO_PI * f.swayFreq + f.swayPhase) * r * 1.8, y + r * 2.4, r * 0.42, 0, TWO_PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawEquinoxMistBands(ctx, scene, pal, gPal, u, boilF) {
+      const W = scene.width;
+      const H = scene.height;
+      const bands = scene.mistField.bands;
+
+      ctx.save();
+      // Quiet lower twilight water wash
+      const wg = ctx.createLinearGradient(0, H * 0.58, 0, H);
+      wg.addColorStop(0, hexToRgba(pal.secondary, 0));
+      wg.addColorStop(1, hexToRgba(pal.secondary, pal.light ? 0.14 : 0.22));
+      ctx.fillStyle = wg;
+      ctx.fillRect(0, H * 0.58, W, H * 0.42);
+
+      // 6 soft layered gouache mist ribbons drifting in opposing directions
+      for (let i = 0; i < bands.length; i++) {
+        const b = bands[i];
+        const col = b.tintIdx === 1 ? gPal.underWash : (pal.light ? pal.secondary : pal.accent);
+        const cy = b.yNorm * H;
+        const halfH = b.thickness * H * 0.5;
+        const driftPhase = b.phase + u * TWO_PI * b.dir;
+
+        ctx.fillStyle = hexToRgba(col, b.alpha);
+        ctx.beginPath();
+        const segs = 24;
+        for (let k = 0; k <= segs; k++) {
+          const t = k / segs;
+          const x = t * W;
+          const wave = Math.sin(t * TWO_PI * b.freq + driftPhase) * b.amp * H;
+          const jy = boilScalar(b.seed + k * 7, boilF) * 1.1;
+          const y = cy - halfH + wave + jy;
+          if (k === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        for (let k = segs; k >= 0; k--) {
+          const t = k / segs;
+          const x = t * W;
+          const wave = Math.sin(t * TWO_PI * b.freq + driftPhase + 0.9) * b.amp * H * 0.85;
+          const jy = boilScalar(b.seed + k * 13 + 5, boilF) * 1.1;
+          ctx.lineTo(x, cy + halfH + wave + jy);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Delicate dry-brush ridge contour
+        ctx.strokeStyle = hexToRgba(col, b.alpha * 1.45);
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        for (let k = 0; k <= segs; k++) {
+          const t = k / segs;
+          const x = t * W;
+          const wave = Math.sin(t * TWO_PI * b.freq + driftPhase) * b.amp * H;
+          const jy = boilScalar(b.seed + k * 7, boilF) * 1.1;
+          const y = cy - halfH + wave + jy;
+          if (k === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    function drawEquinoxDewAndRipples(ctx, scene, pal, u, boilF, dewTips) {
+      if (!dewTips.length) return;
+      const W = scene.width;
+      const H = scene.height;
+
+      let maxBaseY = H * 0.56;
+      for (let i = 0; i < scene.allLetters.length; i++) {
+        if (scene.allLetters[i].y > maxBaseY) maxBaseY = scene.allLetters[i].y;
+      }
+      const waterBaseY = clamp(maxBaseY + scene.fontSize * 0.42, H * 0.66, H * 0.84);
+      const beadCol = pal.light ? pal.secondary : pal.accent;
+      const rippleCol = pal.light ? pal.secondary : pal.accent;
+
+      ctx.save();
+      const maxDrops = Math.min(dewTips.length, 10);
+      for (let i = 0; i < maxDrops; i++) {
+        const tip = dewTips[Math.floor((i * dewTips.length) / maxDrops)];
+        const p = (u + tip.phase) % 1;
+        const impactY = clamp(waterBaseY + ((i % 3) - 1) * H * 0.028, H * 0.64, H * 0.92);
+
+        if (p < 0.34) {
+          // Stage 1: Dew bead gathers and swells on stamen tip + brief 4-point glint
+          const swell = easeOutCubic(p / 0.34);
+          const r = clamp(Math.min(W, H) * 0.0042, 2.2, 5.2) * (0.3 + 0.7 * swell);
+          const bx = tip.x + boilScalar(tip.seed + 1, boilF) * 0.7;
+          const by = tip.y + r * 1.05 + boilScalar(tip.seed + 2, boilF) * 0.7;
+
+          ctx.fillStyle = hexToRgba(beadCol, 0.85 * swell);
+          ctx.beginPath();
+          ctx.ellipse(bx, by, r * 0.8, r * 1.15, 0, 0, TWO_PI);
+          ctx.fill();
+
+          if (p > 0.22) {
+            const glint = Math.sin(((p - 0.22) / 0.12) * Math.PI);
+            const gLen = r * 2.6 * glint;
+            ctx.strokeStyle = hexToRgba('#FFFFFF', glint * 0.9);
+            ctx.lineWidth = 1.0;
+            ctx.beginPath();
+            ctx.moveTo(bx - gLen, by);
+            ctx.lineTo(bx + gLen, by);
+            ctx.moveTo(bx, by - gLen);
+            ctx.lineTo(bx, by + gLen);
+            ctx.stroke();
+          }
+        } else if (p < 0.56) {
+          // Stage 2: Straight vertical fall into water surface
+          const fallT = (p - 0.34) / 0.22;
+          const dy = lerp(tip.y, impactY, fallT * fallT);
+          const r = clamp(Math.min(W, H) * 0.0034, 1.8, 4.2);
+
+          ctx.fillStyle = hexToRgba(beadCol, 0.88);
+          ctx.beginPath();
+          ctx.ellipse(tip.x, dy, r * 0.65, r * 1.9, 0, 0, TWO_PI);
+          ctx.fill();
+
+          ctx.strokeStyle = hexToRgba(beadCol, 0.32);
+          ctx.lineWidth = 0.85;
+          ctx.beginPath();
+          ctx.moveTo(tip.x, dy - r * 1.6);
+          ctx.lineTo(tip.x, Math.max(tip.y, dy - r * 7.5));
+          ctx.stroke();
+        } else {
+          // Stage 3: Tiny rebound bead + 3 staggered concentric hand-drawn ink ripples
+          const ripT = (p - 0.56) / 0.44;
+          if (ripT < 0.16) {
+            const pop = Math.sin((ripT / 0.16) * Math.PI);
+            ctx.fillStyle = hexToRgba(beadCol, pop * 0.85);
+            ctx.beginPath();
+            ctx.arc(tip.x, impactY - pop * 12, 2.2, 0, TWO_PI);
+            ctx.fill();
+          }
+
+          const maxRx = clamp(Math.min(W, H) * 0.062, 26, 70);
+          for (let ring = 0; ring < 3; ring++) {
+            const rT = clamp((ripT - ring * 0.14) / 0.72, 0, 1);
+            if (rT <= 0.01 || rT >= 0.99) continue;
+            const eased = easeOutCubic(rT);
+            const rx = lerp(4, maxRx, eased);
+            const ry = rx * 0.27;
+            const alpha = (1 - rT) * (0.64 - ring * 0.12);
+
+            ctx.strokeStyle = hexToRgba(rippleCol, alpha);
+            ctx.lineWidth = Math.max(0.75, 1.35 - ring * 0.25);
+            ctx.beginPath();
+            const pts = 24;
+            for (let k = 0; k <= pts; k++) {
+              const ang = (k / pts) * TWO_PI;
+              const jx = boilScalar(tip.seed + ring * 31 + k * 5, boilF) * 0.85;
+              const jy = boilScalar(tip.seed + ring * 37 + k * 7, boilF) * 0.55;
+              const px = tip.x + Math.cos(ang) * rx + jx;
+              const py = impactY + Math.sin(ang) * ry + jy;
+              if (k === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            }
+            ctx.closePath();
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.restore();
+    }
+
+    function renderLiliesScene(ctx, scene, pal, opts) {
+      const W = scene.width;
+      const H = scene.height;
+      const preset = opts.preset || 'breathe';
+      const u = opts.u || 0;
+      const timeSec = opts.timeSec || 0;
+      const totalL = scene.allLetters.length;
+      const gPal = deriveGouachePalette(pal);
+
+      // Quantized ~7fps hand-drawn line boil (seamless integer cycles in Poster Mode)
+      const presetObj = PRESETS.find((p) => p.id === preset) || PRESETS[0];
+      const boilSteps = Math.max(18, Math.round((presetObj.T / 1000) * 7));
+      const boilF = preset === 'live'
+        ? Math.floor(timeSec * 7)
+        : (Math.floor(u * boilSteps) % boilSteps);
+
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const letterData = new Map();
+      for (let i = 0; i < totalL; i++) {
+        const L = scene.allLetters[i];
+        letterData.set(L.globalIdx, computeLetterMotion(L, totalL, { ...opts, motif: 'lilies' }));
+      }
+
+      // Equinox mist background bands
+      if (preset === 'scatter') {
+        drawEquinoxMistBands(ctx, scene, pal, gPal, u, boilF);
+      }
+
+      // Firefly rise background layer
+      if (preset === 'reach') {
+        drawFirefliesLayer(ctx, scene, pal, u, boilF, false);
+      }
+
+      const perches = [];
+      const dewTips = preset === 'scatter' ? [] : null;
+
+      // Helper to compute stem/bloom sway & draw a depth pass (behind or over text)
+      const drawBotanicalPass = (overPass) => {
+        for (let i = 0; i < totalL; i++) {
+          const L = scene.allLetters[i];
+          const m = letterData.get(L.globalIdx);
+          if (m.grow <= 0.02) continue;
+          const fs = L.fontSize;
+
+          // Ribbon leaves
+          for (let li = 0; li < L.lilies.leaves.length; li++) {
+            const lf = L.lilies.leaves[li];
+            if (lf.over !== overPass) continue;
+            const lg = clamp((m.grow - lf.delay * 0.5) / 0.7, 0, 1);
+            const swayT = preset === 'live' ? timeSec * 1.4 : u * TWO_PI;
+            let angShift = Math.sin(swayT + lf.phase) * 0.07;
+            if (preset === 'wind') {
+              const gEnv = Math.sin(clamp((u * 1.4 - L.x / W * 0.35), 0, 1) * Math.PI);
+              angShift += gEnv * 0.38;
+            }
+            drawGouacheLeaf(
+              ctx,
+              L.x + lf.ax * fs,
+              L.y + lf.ay * fs + m.offsetY,
+              lf.angle + angShift,
+              lf.len * fs,
+              lf.width * fs,
+              lf.curve,
+              lg,
+              gPal,
+              lf.seed,
+              boilF
+            );
+          }
+
+          // Stems + gouache crowns/buds
+          for (let si = 0; si < L.lilies.stems.length; si++) {
+            const st = L.lilies.stems[si];
+            if (st.over !== overPass) continue;
+
+            const stemGrow = clamp((m.grow - st.delay * 0.55) / 0.65, 0, 1);
+            const bloomGrow = clamp((m.grow - st.delay * 0.55 - 0.25) / 0.75, 0, 1);
+            if (stemGrow <= 0.02) continue;
+
+            const ax = L.x + st.ax * fs;
+            const ay = L.y + st.ay * fs + m.offsetY;
+            let cx = L.x + st.cx * fs;
+            let cy = L.y + st.cy * fs + m.offsetY;
+            let tx = L.x + st.tx * fs;
+            let ty = L.y + st.ty * fs + m.offsetY;
+
+            // Gentle botanical sway
+            const swayPhase = preset === 'live' ? timeSec * 1.55 : u * TWO_PI;
+            let swayX = Math.sin(swayPhase + st.phase) * fs * 0.045;
+            let swayY = Math.cos(swayPhase * 2 + st.phase) * fs * 0.014;
+
+            if (preset === 'wind') {
+              const front = (u * 1.35 - (L.x / W) * 0.32);
+              const gEnv = front > 0 && front < 1 ? Math.pow(Math.sin(front * Math.PI), 1.6) : 0;
+              swayX += gEnv * fs * 0.26;
+              swayY += gEnv * fs * 0.06;
+            }
+
+            // Live cursor responsiveness in Type Mode only
+            if (preset === 'live' && opts.pointer) {
+              const dx = opts.pointer.x - tx;
+              const dy = opts.pointer.y - ty;
+              const dist = Math.hypot(dx, dy);
+              const pull = Math.max(0, 1 - dist / (fs * 2.2));
+              swayX += (dx / (dist || 1)) * pull * fs * 0.14;
+              swayY += (dy / (dist || 1)) * pull * fs * 0.10;
+            }
+
+            // Moth perch dip
+            const perchId = `${L.globalIdx}:${si}`;
+            if (preset === 'live' && opts.moths) {
+              for (let mi = 0; mi < opts.moths.length; mi++) {
+                if (opts.moths[mi].perchId === perchId && opts.moths[mi].state === 'perch') {
+                  swayY += fs * 0.045;
+                }
+              }
+            }
+
+            cx += swayX * 0.55;
+            cy += swayY * 0.45;
+            tx += swayX;
+            ty += swayY;
+
+            drawGouacheStem(ctx, ax, ay, cx, cy, tx, ty, st.thickness * fs, stemGrow, gPal, st.seed, boilF);
+
+            if (bloomGrow > 0.03) {
+              const tipPos = qBez({ x: ax, y: ay }, { x: cx, y: cy }, { x: tx, y: ty }, stemGrow);
+              const crownTilt = st.crownAngle + (swayX / (fs || 1)) * 0.7;
+              drawGouacheSpiderLily(
+                ctx,
+                tipPos.x,
+                tipPos.y,
+                crownTilt,
+                fs * st.bloomScale,
+                bloomGrow,
+                st,
+                gPal,
+                boilF,
+                dewTips
+              );
+              if (st.kind === 'bloom') {
+                perches.push({ id: perchId, x: tipPos.x, y: tipPos.y });
+              }
+            }
+          }
+        }
+      };
+
+      // Pass 1: Background stems, leaves & blooms
+      drawBotanicalPass(false);
+
+      // Pass 2: Serif typography
+      drawTypographyLayer(ctx, scene, pal, letterData);
+
+      // Pass 3: Foreground stems, leaves & blooms
+      drawBotanicalPass(true);
+
+      // Pass 4: Firefly rise foreground layer
+      if (preset === 'reach') {
+        drawFirefliesLayer(ctx, scene, pal, u, boilF, true);
+      }
+
+      // Pass 5: Equinox mist stamen dew beads, vertical drops & concentric ink ripples
+      if (preset === 'scatter' && dewTips) {
+        drawEquinoxDewAndRipples(ctx, scene, pal, u, boilF, dewTips);
+      }
+
+      // Pass 6: Gouache Ember Moth Visitor
+      if (preset === 'visit') {
+        const target = perches.length ? perches[Math.floor(perches.length * 0.5)] : { x: W * 0.5, y: H * 0.4 };
+        let mx, my, heading, flap;
+        if (u < 0.34) {
+          const t = easeInOutSine(u / 0.34);
+          mx = lerp(-40, target.x, t);
+          my = lerp(H * 0.25, target.y, t) - Math.sin(t * Math.PI) * H * 0.1;
+          heading = Math.atan2(target.y - H * 0.25, target.x + 40);
+          flap = u * TWO_PI * 18;
+        } else if (u < 0.66) {
+          mx = target.x;
+          my = target.y + Math.sin(u * TWO_PI * 2) * 3;
+          heading = -0.3;
+          flap = u * TWO_PI * 4;
+        } else {
+          const t = easeInOutSine((u - 0.66) / 0.34);
+          mx = lerp(target.x, W + 50, t);
+          my = lerp(target.y, H * 0.18, t) - Math.sin(t * Math.PI) * H * 0.08;
+          heading = Math.atan2(H * 0.18 - target.y, W + 50 - target.x);
+          flap = u * TWO_PI * 18;
+        }
+        drawEmberMoth(ctx, mx, my, heading, flap, Math.min(W, H) * 0.025, pal, boilF, 73);
+      } else if (preset === 'live' && opts.moths) {
+        for (let i = 0; i < opts.moths.length; i++) {
+          const m = opts.moths[i];
+          drawEmberMoth(ctx, m.x, m.y, m.heading, m.flap, m.scale, pal, boilF, m.seed);
+        }
+      }
+
+      return { perches };
+    }
+
+    // =========================================================================
+    // 8. MOTIF 3: CONSTELLATIONS & STAR MAPS RENDERER (DECLUTTERED)
+    // =========================================================================
+    function drawStarNode(ctx, x, y, r, sparkle, alpha, pal) {
+      if (alpha <= 0.02 || r <= 0.3) return;
+      ctx.save();
+      ctx.fillStyle = hexToRgba(pal.primary, alpha * 0.14);
+      ctx.beginPath();
+      ctx.arc(x, y, r * 1.75, 0, TWO_PI);
+      ctx.fill();
+
+      ctx.fillStyle = hexToRgba(pal.accent, alpha);
+      if (sparkle) {
+        ctx.beginPath();
+        const outer = r * 1.85;
+        const inner = r * 0.32;
+        for (let i = 0; i < 8; i++) {
+          const ang = (i * Math.PI) / 4;
+          const rad = i % 2 === 0 ? outer : inner;
+          const px = x + Math.cos(ang) * rad;
+          const py = y + Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, TWO_PI);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    function drawShootingStar(ctx, x, y, vx, vy, env, size, pal) {
+      if (env <= 0.02) return;
+      const len = Math.hypot(vx, vy) || 1;
+      const ux = vx / len;
+      const uy = vy / len;
+      const tailLen = size * 18 * env;
+
+      ctx.save();
+      const grad = ctx.createLinearGradient(x, y, x - ux * tailLen, y - uy * tailLen);
+      grad.addColorStop(0, hexToRgba(pal.accent, 0.95 * env));
+      grad.addColorStop(0.35, hexToRgba(pal.primary, 0.45 * env));
+      grad.addColorStop(1, hexToRgba(pal.primary, 0));
+
+      ctx.strokeStyle = grad;
+      ctx.lineWidth = Math.max(1.5, size * 0.32);
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x - ux * tailLen, y - uy * tailLen);
+      ctx.stroke();
+
+      drawStarNode(ctx, x, y, size * 0.72, true, env, pal);
+      ctx.restore();
+    }
+
+    function renderConstellationsScene(ctx, scene, pal, opts) {
+      const W = scene.width;
+      const H = scene.height;
+      const preset = opts.preset || 'breathe';
+      const u = opts.u || 0;
+      const timeSec = opts.timeSec || 0;
+      const totalL = scene.allLetters.length;
+      const comets = opts.comets || [];
+      const tAnim = preset === 'live' ? timeSec * 1.4 : u * TWO_PI;
+
+      ctx.fillStyle = pal.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle background star dust
+      ctx.save();
+      for (let i = 0; i < scene.starField.length; i++) {
+        const st = scene.starField[i];
+        const tw = 0.55 + 0.45 * Math.sin(tAnim * st.rate + st.phase);
+        let sx = st.x * W;
+        let sy = st.y * H;
+        if (preset === 'wind') {
+          sx = ((st.x + u * 0.25) % 1) * W;
+        }
+        ctx.fillStyle = hexToRgba(pal.secondary, st.alpha * tw);
+        ctx.beginPath();
+        ctx.arc(sx, sy, st.r, 0, TWO_PI);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Reach preset: drifting sun orb
+      let sunX = null;
+      let sunY = null;
+      if (preset === 'reach') {
+        sunX = W * (0.5 + Math.sin(u * TWO_PI) * 0.34);
+        sunY = H * (0.5 + Math.sin(u * TWO_PI * 2) * 0.16);
+        const sg = ctx.createRadialGradient(sunX, sunY, 2, sunX, sunY, Math.min(W, H) * 0.11);
+        sg.addColorStop(0, hexToRgba(pal.accent, 0.78));
+        sg.addColorStop(0.35, hexToRgba(pal.primary, 0.24));
+        sg.addColorStop(1, hexToRgba(pal.primary, 0));
+        ctx.fillStyle = sg;
+        ctx.beginPath();
+        ctx.arc(sunX, sunY, Math.min(W, H) * 0.11, 0, TWO_PI);
+        ctx.fill();
+      }
+
+      const letterData = new Map();
+      const computedStars = new Map();
+
+      for (let i = 0; i < totalL; i++) {
+        const L = scene.allLetters[i];
+        const m = computeLetterMotion(L, totalL, { ...opts, motif: 'constellations' });
+        letterData.set(L.globalIdx, m);
+        const fs = L.fontSize;
+        const pts = [];
+
+        for (let k = 0; k < L.constellation.stars.length; k++) {
+          const s = L.constellation.stars[k];
+          const g = clamp((m.grow - s.delay * 0.5) / 0.7, 0, 1);
+          const eg = easeOutCubic(g);
+
+          let x = L.x + lerp(s.ax, s.x, eg) * fs;
+          let y = L.y + lerp(s.ay, s.y, eg) * fs + m.offsetY;
+
+          // Gentle orbital drift
+          x += Math.cos(tAnim + s.phase) * fs * 0.012;
+          y += Math.sin(tAnim + s.phase) * fs * 0.012;
+
+          if (preset === 'wind') {
+            const front = Math.sin(clamp(u * 1.4 - (L.x / W) * 0.35, 0, 1) * Math.PI);
+            x += front * fs * 0.12;
+          }
+
+          const attractorX = preset === 'reach' ? sunX : (preset === 'live' && opts.pointer ? opts.pointer.x : null);
+          const attractorY = preset === 'reach' ? sunY : (preset === 'live' && opts.pointer ? opts.pointer.y : null);
+          if (attractorX !== null) {
+            const dx = attractorX - x;
+            const dy = attractorY - y;
+            const dist = Math.hypot(dx, dy);
+            const pull = Math.max(0, 1 - dist / (fs * 2.4));
+            x += (dx / (dist || 1)) * pull * fs * 0.12;
+            y += (dy / (dist || 1)) * pull * fs * 0.12;
+          }
+
+          pts.push({ x, y, s, g });
+        }
+        computedStars.set(L.globalIdx, pts);
+      }
+
+      // Pass 1: Sparse delicate astrolabe arcs behind typography
+      ctx.save();
+      for (let i = 0; i < totalL; i++) {
+        const L = scene.allLetters[i];
+        const m = letterData.get(L.globalIdx);
+        const arc = L.constellation.arc;
+        if (!arc || m.grow <= 0.04) continue;
+        const fs = L.fontSize;
+        const cx = L.x + arc.cx * fs;
+        const cy = L.y + arc.cy * fs + m.offsetY;
+        const r = arc.r * fs * easeOutCubic(m.grow);
+        const rot = (preset === 'live' ? timeSec * 0.16 : u * TWO_PI * 0.5) * arc.dir;
+
+        ctx.strokeStyle = hexToRgba(pal.secondary, 0.22 * m.grow);
+        ctx.lineWidth = Math.max(0.7, fs * 0.0042);
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, arc.start + rot, arc.start + arc.span + rot);
+        ctx.stroke();
+
+        for (let k = 0; k <= arc.ticks; k++) {
+          const ang = arc.start + rot + (arc.span * k) / arc.ticks;
+          const tLen = (k % 2 === 0 ? 0.020 : 0.011) * fs;
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(ang) * (r - tLen * 0.5), cy + Math.sin(ang) * (r - tLen * 0.5));
+          ctx.lineTo(cx + Math.cos(ang) * (r + tLen * 0.5), cy + Math.sin(ang) * (r + tLen * 0.5));
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // Pass 2: Clean constellation filaments & inter-letter bridges within each word
+      ctx.save();
+      for (let g = 0; g < scene.wordGroups.length; g++) {
+        const grp = scene.wordGroups[g];
+        for (let li = 0; li < grp.letters.length; li++) {
+          const L = grp.letters[li];
+          const m = letterData.get(L.globalIdx);
+          if (m.grow <= 0.04) continue;
+          const pts = computedStars.get(L.globalIdx);
+
+          ctx.strokeStyle = hexToRgba(pal.secondary, 0.42 * m.grow);
+          ctx.lineWidth = Math.max(0.75, L.fontSize * 0.0046);
+          for (let e = 0; e < L.constellation.links.length; e++) {
+            const [a, b] = L.constellation.links[e];
+            if (!pts[a] || !pts[b]) continue;
+            ctx.beginPath();
+            ctx.moveTo(pts[a].x, pts[a].y);
+            ctx.lineTo(pts[b].x, pts[b].y);
+            ctx.stroke();
+          }
+
+          if (li + 1 < grp.letters.length) {
+            const nextL = grp.letters[li + 1];
+            const nextM = letterData.get(nextL.globalIdx);
+            const nextPts = computedStars.get(nextL.globalIdx);
+            if (nextM.grow > 0.08 && pts.length && nextPts.length) {
+              let bestA = pts[0];
+              let bestB = nextPts[0];
+              let bestD = Infinity;
+              for (let a = 0; a < pts.length; a++) {
+                for (let b = 0; b < nextPts.length; b++) {
+                  const d = Math.hypot(pts[a].x - nextPts[b].x, pts[a].y - nextPts[b].y);
+                  if (d < bestD) { bestD = d; bestA = pts[a]; bestB = nextPts[b]; }
+                }
+              }
+              ctx.strokeStyle = hexToRgba(pal.primary, 0.26 * Math.min(m.grow, nextM.grow));
+              ctx.beginPath();
+              ctx.moveTo(bestA.x, bestA.y);
+              ctx.lineTo(bestB.x, bestB.y);
+              ctx.stroke();
+            }
+          }
+        }
+      }
+      ctx.restore();
+
+      // Pass 3: Background stars
+      for (let i = 0; i < totalL; i++) {
+        const L = scene.allLetters[i];
+        const pts = computedStars.get(L.globalIdx);
+        for (let k = 0; k < pts.length; k++) {
+          const p = pts[k];
+          if (p.s.over) continue;
+          const tw = 0.65 + 0.35 * Math.sin(tAnim * p.s.twinkleRate + p.s.phase);
+          drawStarNode(ctx, p.x, p.y, p.s.size * L.fontSize, p.s.sparkle, p.g * tw, pal);
+        }
+      }
+
+      // Pass 4: Typography
+      drawTypographyLayer(ctx, scene, pal, letterData);
+
+      // Pass 5: Foreground stars
+      for (let i = 0; i < totalL; i++) {
+        const L = scene.allLetters[i];
+        const pts = computedStars.get(L.globalIdx);
+        for (let k = 0; k < pts.length; k++) {
+          const p = pts[k];
+          if (!p.s.over) continue;
+          const tw = 0.65 + 0.35 * Math.sin(tAnim * p.s.twinkleRate + p.s.phase);
+          drawStarNode(ctx, p.x, p.y, p.s.size * L.fontSize, p.s.sparkle, p.g * tw, pal);
+        }
+      }
+
+      // Pass 6: Shooting Star Visitor
+      if (preset === 'visit') {
+        const env = Math.sin(u * Math.PI);
+        const cx = lerp(-W * 0.1, W * 1.12, u);
+        const cy = lerp(H * 0.16, H * 0.72, u) - Math.sin(u * Math.PI) * H * 0.14;
+        drawShootingStar(ctx, cx, cy, W * 1.22, H * 0.56 - Math.cos(u * Math.PI) * Math.PI * H * 0.14, env, Math.min(W, H) * 0.011, pal);
+      } else if (preset === 'live' && comets.length) {
+        for (let i = 0; i < comets.length; i++) {
+          const c = comets[i];
+          const env = Math.sin(clamp(c.t, 0, 1) * Math.PI);
+          drawShootingStar(ctx, c.x, c.y, c.vx, c.vy, env, Math.min(W, H) * 0.011, pal);
+        }
+      }
+    }
+
+    // Master dispatch
+    function renderScene(ctx, motif, scene, pal, opts) {
+      if (motif === 'storm') return renderStormScene(ctx, scene, pal, opts);
+      if (motif === 'lilies') return renderLiliesScene(ctx, scene, pal, opts);
+      return renderConstellationsScene(ctx, scene, pal, opts);
+    }
+
+    // =========================================================================
+    // 9. VECTOR SVG EXPORTER (ALL 3 MOTIFS)
+    // =========================================================================
+    function buildSVG(motif, scene, pal, preset) {
+      const W = Math.round(scene.width);
+      const H = Math.round(scene.height);
+      const out = [];
+      out.push(`<?xml version="1.0" encoding="UTF-8"?>`);
+      out.push(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`);
+      out.push(`<rect width="${W}" height="${H}" fill="${pal.bg}"/>`);
+
+      if (motif === 'storm') {
+        out.push(`<g stroke-linecap="round">`);
+        const rad = (13 * Math.PI) / 180;
+        const rSin = Math.sin(rad);
+        const rCos = Math.cos(rad);
+        for (let i = 0; i < scene.rainField.length; i++) {
+          const d = scene.rainField[i];
+          const x = d.x0 * W;
+          const y = d.y0 * H;
+          const len = d.len * H;
+          const col = d.depth === 2 ? pal.primary : pal.secondary;
+          out.push(`<line x1="${x.toFixed(1)}" y1="${y.toFixed(1)}" x2="${(x - rSin * len).toFixed(1)}" y2="${(y - rCos * len).toFixed(1)}" stroke="${col}" stroke-opacity="${d.alpha.toFixed(2)}" stroke-width="${d.width.toFixed(1)}"/>`);
+        }
+        out.push(`</g>`);
+
+        out.push(`<g font-family="Playfair Display, Georgia, serif" font-weight="700" font-size="${scene.fontSize.toFixed(1)}" fill="${pal.text}">`);
+        for (let i = 0; i < scene.allLetters.length; i++) {
+          const L = scene.allLetters[i];
+          out.push(`<text x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}">${escapeXml(L.ch)}</text>`);
+        }
+        out.push(`</g>`);
+
+        if (scene.allLetters.length) {
+          const L = scene.allLetters[Math.floor(scene.allLetters.length / 2)];
+          const ax = L.x + L.storm.strikeAnchor.x * L.fontSize;
+          const ay = L.y + L.storm.strikeAnchor.y * L.fontSize;
+          const strike = createGraphicStrike(ax - W * 0.05, 0, ax, ay, L.seed, Math.max(4.5, Math.min(W, H) * 0.008));
+          const polyToPath = (pts, sw, ew) => {
+            const left = [];
+            const right = [];
+            for (let i = 0; i < pts.length; i++) {
+              const t = i / (pts.length - 1);
+              const w = lerp(sw, ew, t) * 0.5;
+              const p0 = pts[Math.max(0, i - 1)];
+              const p1 = pts[Math.min(pts.length - 1, i + 1)];
+              const dx = p1.x - p0.x;
+              const dy = p1.y - p0.y;
+              const len = Math.hypot(dx, dy) || 1;
+              const nx = -dy / len;
+              const ny = dx / len;
+              left.push(`${(pts[i].x + nx * w).toFixed(1)},${(pts[i].y + ny * w).toFixed(1)}`);
+              right.unshift(`${(pts[i].x - nx * w).toFixed(1)},${(pts[i].y - ny * w).toFixed(1)}`);
+            }
+            return `M ${left.join(' L ')} L ${right.join(' L ')} Z`;
+          };
+          out.push(`<path d="${polyToPath(strike.trunk, strike.width, 0.6)}" fill="${pal.accent}"/>`);
+          for (let f = 0; f < strike.forks.length; f++) {
+            out.push(`<path d="${polyToPath(strike.forks[f].pts, strike.forks[f].width, 0.5)}" fill="${pal.accent}" fill-opacity="0.88"/>`);
+          }
+        }
+      } else if (motif === 'lilies') {
+        const gPal = deriveGouachePalette(pal);
+
+        if (preset === 'scatter' && scene.mistField) {
+          out.push(`<g>`);
+          for (let i = 0; i < scene.mistField.bands.length; i++) {
+            const b = scene.mistField.bands[i];
+            const cy = b.yNorm * H;
+            const halfH = b.thickness * H * 0.5;
+            const col = b.tintIdx === 1 ? gPal.underWash : (pal.light ? pal.secondary : pal.accent);
+            out.push(`<rect x="0" y="${(cy - halfH).toFixed(1)}" width="${W}" height="${(halfH * 2).toFixed(1)}" fill="${col}" fill-opacity="${(b.alpha * 0.75).toFixed(3)}"/>`);
+          }
+          out.push(`</g>`);
+        }
+
+        const pushLiliesLayer = (overPass) => {
+          out.push(`<g stroke-linecap="round">`);
+          for (let i = 0; i < scene.allLetters.length; i++) {
+            const L = scene.allLetters[i];
+            const fs = L.fontSize;
+            for (let s = 0; s < L.lilies.stems.length; s++) {
+              const st = L.lilies.stems[s];
+              if (st.over !== overPass) continue;
+              const ax = L.x + st.ax * fs;
+              const ay = L.y + st.ay * fs;
+              const cx = L.x + st.cx * fs;
+              const cy = L.y + st.cy * fs;
+              const tx = L.x + st.tx * fs;
+              const ty = L.y + st.ty * fs;
+              out.push(`<path d="M ${ax.toFixed(1)} ${ay.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)}" fill="none" stroke="${gPal.stemDark}" stroke-width="${Math.max(1.8, st.thickness * fs).toFixed(1)}"/>`);
+
+              const sc = fs * st.bloomScale;
+              for (let p = 0; p < st.petals.length; p++) {
+                const pt = st.petals[p];
+                const ang = st.crownAngle - Math.PI * 0.5 + pt.angle;
+                const px = tx + Math.cos(ang) * sc * pt.len;
+                const py = ty + Math.sin(ang) * sc * pt.len;
+                out.push(`<line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${px.toFixed(1)}" y2="${py.toFixed(1)}" stroke="${pt.back ? gPal.backPetal : gPal.frontPetal}" stroke-width="${(sc * pt.width * 1.4).toFixed(1)}"/>`);
+              }
+              for (let k = 0; k < st.stamens.length; k++) {
+                const stm = st.stamens[k];
+                const ang = st.crownAngle - Math.PI * 0.5 + stm.angle;
+                const sx = tx + Math.cos(ang) * sc * stm.len;
+                const sy = ty + Math.sin(ang) * sc * stm.len;
+                out.push(`<line x1="${tx.toFixed(1)}" y1="${ty.toFixed(1)}" x2="${sx.toFixed(1)}" y2="${sy.toFixed(1)}" stroke="${gPal.frontPetal}" stroke-width="${Math.max(0.8, sc * 0.022).toFixed(1)}"/>`);
+                out.push(`<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="${Math.max(1.5, stm.antherLen * sc * 0.55).toFixed(1)}" fill="${gPal.anther}"/>`);
+              }
+            }
+          }
+          out.push(`</g>`);
+        };
+
+        pushLiliesLayer(false);
+        out.push(`<g font-family="Playfair Display, Georgia, serif" font-weight="700" font-size="${scene.fontSize.toFixed(1)}" fill="${pal.text}">`);
+        for (let i = 0; i < scene.allLetters.length; i++) {
+          const L = scene.allLetters[i];
+          out.push(`<text x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}">${escapeXml(L.ch)}</text>`);
+        }
+        out.push(`</g>`);
+        pushLiliesLayer(true);
+
+        if (preset === 'reach' && scene.fireflyField) {
+          out.push(`<g>`);
+          for (let i = 0; i < scene.fireflyField.length; i++) {
+            const f = scene.fireflyField[i];
+            const x = f.xBase * W;
+            const y = lerp(0.95, 0.08, f.yOffset) * H;
+            const r = Math.max(2, f.size * Math.min(W, H));
+            out.push(`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(1)}" fill="${pal.light ? pal.primary : pal.accent}" fill-opacity="0.85"/>`);
+          }
+          out.push(`</g>`);
+        } else if (preset === 'scatter' && scene.allLetters.length) {
+          let maxBaseY = H * 0.56;
+          for (let i = 0; i < scene.allLetters.length; i++) {
+            if (scene.allLetters[i].y > maxBaseY) maxBaseY = scene.allLetters[i].y;
+          }
+          const waterY = clamp(maxBaseY + scene.fontSize * 0.42, H * 0.66, H * 0.84);
+          const rippleCol = pal.light ? pal.secondary : pal.accent;
+          out.push(`<g fill="none" stroke="${rippleCol}">`);
+          for (let i = 0; i < scene.allLetters.length; i++) {
+            const L = scene.allLetters[i];
+            const rx = clamp(Math.min(W, H) * 0.045, 22, 54);
+            const ry = rx * 0.27;
+            const iy = clamp(waterY + ((i % 3) - 1) * H * 0.025, H * 0.64, H * 0.92);
+            out.push(`<ellipse cx="${L.cx.toFixed(1)}" cy="${iy.toFixed(1)}" rx="${rx.toFixed(1)}" ry="${ry.toFixed(1)}" stroke-opacity="0.52" stroke-width="1.1"/>`);
+            out.push(`<ellipse cx="${L.cx.toFixed(1)}" cy="${iy.toFixed(1)}" rx="${(rx * 0.62).toFixed(1)}" ry="${(ry * 0.62).toFixed(1)}" stroke-opacity="0.34" stroke-width="0.9"/>`);
+          }
+          out.push(`</g>`);
+        }
+      } else {
+        out.push(`<g fill="${pal.secondary}">`);
+        for (let i = 0; i < scene.starField.length; i++) {
+          const st = scene.starField[i];
+          out.push(`<circle cx="${(st.x * W).toFixed(1)}" cy="${(st.y * H).toFixed(1)}" r="${st.r.toFixed(1)}" fill-opacity="${(st.alpha * 0.7).toFixed(2)}"/>`);
+        }
+        out.push(`</g>`);
+
+        out.push(`<g stroke="${pal.secondary}" stroke-opacity="0.45" fill="none">`);
+        for (let i = 0; i < scene.allLetters.length; i++) {
+          const L = scene.allLetters[i];
+          const fs = L.fontSize;
+          for (let e = 0; e < L.constellation.links.length; e++) {
+            const [a, b] = L.constellation.links[e];
+            const sa = L.constellation.stars[a];
+            const sb = L.constellation.stars[b];
+            out.push(`<line x1="${(L.x + sa.x * fs).toFixed(1)}" y1="${(L.y + sa.y * fs).toFixed(1)}" x2="${(L.x + sb.x * fs).toFixed(1)}" y2="${(L.y + sb.y * fs).toFixed(1)}" stroke-width="0.9"/>`);
+          }
+        }
+        out.push(`</g>`);
+
+        out.push(`<g font-family="Playfair Display, Georgia, serif" font-weight="700" font-size="${scene.fontSize.toFixed(1)}" fill="${pal.text}">`);
+        for (let i = 0; i < scene.allLetters.length; i++) {
+          const L = scene.allLetters[i];
+          out.push(`<text x="${L.x.toFixed(1)}" y="${L.y.toFixed(1)}">${escapeXml(L.ch)}</text>`);
+        }
+        out.push(`</g>`);
+
+        out.push(`<g fill="${pal.accent}">`);
+        for (let i = 0; i < scene.allLetters.length; i++) {
+          const L = scene.allLetters[i];
+          const fs = L.fontSize;
+          for (let k = 0; k < L.constellation.stars.length; k++) {
+            const s = L.constellation.stars[k];
+            out.push(`<circle cx="${(L.x + s.x * fs).toFixed(1)}" cy="${(L.y + s.y * fs).toFixed(1)}" r="${(s.size * fs).toFixed(1)}"/>`);
+          }
+        }
+        out.push(`</g>`);
+      }
+
+      out.push(`</svg>`);
+      return out.join('\n');
+    }
+
+    // =========================================================================
+    // 10. PURE-JS STORE-MODE ZIP BUILDER (FOR PNG FRAMES EXPORT)
+    // =========================================================================
+    const CRC_TABLE = (() => {
+      const tbl = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        tbl[i] = c >>> 0;
+      }
+      return tbl;
+    })();
+
+    function crc32(bytes) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function buildZipBlob(files) {
+      const encoder = new TextEncoder();
+      const localParts = [];
+      const centralParts = [];
+      let offset = 0;
+
+      for (let i = 0; i < files.length; i++) {
+        const nameBytes = encoder.encode(files[i].name);
+        const data = files[i].data;
+        const crc = crc32(data);
+
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034B50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, data.length, true);
+        lv.setUint32(22, data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        local.set(nameBytes, 30);
+
+        localParts.push(local, data);
+
+        const central = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(central.buffer);
+        cv.setUint32(0, 0x02014B50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, data.length, true);
+        cv.setUint32(24, data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint32(42, offset, true);
+        central.set(nameBytes, 46);
+        centralParts.push(central);
+
+        offset += local.length + data.length;
+      }
+
+      const centralSize = centralParts.reduce((s, a) => s + a.length, 0);
+      const end = new Uint8Array(22);
+      const ev = new DataView(end.buffer);
+      ev.setUint32(0, 0x06054B50, true);
+      ev.setUint16(8, files.length, true);
+      ev.setUint16(10, files.length, true);
+      ev.setUint32(12, centralSize, true);
+      ev.setUint32(16, offset, true);
+
+      return new Blob([...localParts, ...centralParts, end], { type: 'application/zip' });
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1200);
+    }
+
+    // =========================================================================
+    // 11. APP STATE, DOM REFERENCES & INTERACTIVE CONTROLLERS
+    // =========================================================================
+    const state = {
+      mode: 'type',
+      motif: 'constellations',
+      paletteIdx: 0, // Monsoon Noir
+      preset: 'breathe',
+      text: 'starlight',
+      userEditedText: false,
+      seed: 17,
+      busy: false,
+      pointer: null
+    };
+
+    const typeCanvas = document.getElementById('typeCanvas');
+    const typeCtx = typeCanvas.getContext('2d');
+    const posterCanvas = document.getElementById('posterCanvas');
+    const posterCtx = posterCanvas.getContext('2d');
+    const typeView = document.getElementById('typeView');
+    const posterView = document.getElementById('posterView');
+    const hiddenInput = document.getElementById('hiddenInput');
+    const posterTextInput = document.getElementById('posterTextInput');
+    const swatchRow = document.getElementById('swatchRow');
+    const presetGrid = document.getElementById('presetGrid');
+    const paletteGrid = document.getElementById('paletteGrid');
+    const exportStatus = document.getElementById('exportStatus');
+    const clickHint = document.getElementById('clickHint');
+    const btnReseed = document.getElementById('btnReseed');
+    const btnExportVideo = document.getElementById('btnExportVideo');
+    const btnExportZip = document.getElementById('btnExportZip');
+    const toastEl = document.getElementById('toast');
+
+    let typeScene = null;
+    let posterScene = null;
+    let liveAnims = new Map();
+    let liveStrikes = [];
+    let liveMoths = [];
+    let liveComets = [];
+    let lastPerches = [];
+    let nextAutoStrike = 1.8;
+    let lastFrameTime = performance.now();
+    let appStartTime = performance.now();
+    let toastTimer = null;
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+    }
+
+    function getPal() {
+      return PALETTES[state.paletteIdx] || PALETTES[0];
+    }
+
+    function resizeTypeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.max(300, window.innerWidth || 800);
+      const h = Math.max(300, window.innerHeight || 600);
+      typeCanvas.width = Math.round(w * dpr);
+      typeCanvas.height = Math.round(h * dpr);
+      typeCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      rebuildTypeScene(false);
+    }
+
+    function rebuildTypeScene(animateLast = false) {
+      const w = Math.max(300, window.innerWidth || 800);
+      const h = Math.max(300, window.innerHeight || 600);
+      typeScene = buildSceneLayout(state.text, w, h, state.seed, { isPoster: false });
+
+      const nextAnims = new Map();
+      for (let i = 0; i < typeScene.allLetters.length; i++) {
+        const L = typeScene.allLetters[i];
+        const prev = liveAnims.get(L.globalIdx);
+        if (animateLast && i === typeScene.allLetters.length - 1) {
+          nextAnims.set(L.globalIdx, { grow: 0.02, target: 1, textAlpha: 0.2, offsetY: L.fontSize * 0.08 });
+        } else if (prev) {
+          nextAnims.set(L.globalIdx, prev);
+        } else {
+          nextAnims.set(L.globalIdx, { grow: 1, target: 1, textAlpha: 1, offsetY: 0 });
+        }
+      }
+      liveAnims = nextAnims;
+    }
+
+    function rebuildPosterScene() {
+      posterScene = buildSceneLayout(state.text, 1080, 1080, state.seed, { isPoster: true });
+    }
+
+    function syncThemeChrome() {
+      const pal = getPal();
+      const meta = MOTIF_META[state.motif];
+      document.body.style.background = pal.bg;
+      typeView.style.background = pal.bg;
+      document.getElementById('typeBar').style.color = pal.text;
+      clickHint.textContent = meta.clickHint;
+      btnReseed.textContent = meta.reseed;
+
+      document.querySelectorAll('[data-motif]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.motif === state.motif);
+      });
+
+      document.querySelectorAll('[data-mode]').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.mode === state.mode);
+      });
+
+      swatchRow.querySelectorAll('.swatch-btn').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === state.paletteIdx);
+        const p = PALETTES[idx];
+        btn.style.border = `1.5px solid ${idx === state.paletteIdx ? (pal.light ? '#111111' : '#FFFFFF') : 'rgba(128,128,128,0.4)'}`;
+        btn.style.background = p.bg;
+      });
+
+      paletteGrid.querySelectorAll('.pal-card').forEach((btn, idx) => {
+        btn.classList.toggle('active', idx === state.paletteIdx);
+      });
+
+      renderPresetCards();
+    }
+
+    function renderPaletteUI() {
+      swatchRow.innerHTML = '';
+      paletteGrid.innerHTML = '';
+
+      PALETTES.forEach((p, idx) => {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.className = 'swatch-btn';
+        sw.title = p.name;
+        sw.setAttribute('aria-label', p.name);
+        sw.style.background = p.bg;
+        sw.innerHTML = `<span class="swatch-dot" style="background:${p.primary}"></span>`;
+        sw.addEventListener('click', (e) => {
+          e.stopPropagation();
+          state.paletteIdx = idx;
+          syncThemeChrome();
+        });
+        swatchRow.appendChild(sw);
+
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'pal-card';
+        card.innerHTML = `
+          <span class="pal-preview" style="background:${p.bg}">
+            <span class="pal-dot-a" style="background:${p.primary}"></span>
+            <span class="pal-dot-b" style="background:${p.secondary}"></span>
+            <span class="pal-aa" style="color:${p.text}">Aa</span>
+          </span>
+          <span style="padding:0 4px">${p.name}</span>
+        `;
+        card.addEventListener('click', () => {
+          state.paletteIdx = idx;
+          syncThemeChrome();
+        });
+        paletteGrid.appendChild(card);
+      });
+    }
+
+    function renderPresetCards() {
+      const metaPresets = (MOTIF_META[state.motif] && MOTIF_META[state.motif].presets) || {};
+      presetGrid.innerHTML = '';
+
+      PRESETS.forEach((pr) => {
+        const custom = metaPresets[pr.id] || pr;
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'preset-card' + (state.preset === pr.id ? ' active' : '');
+        card.innerHTML = `
+          <span class="preset-name">${custom.label}</span>
+          <span class="preset-sub">${custom.sub}</span>
+        `;
+        card.addEventListener('click', () => {
+          state.preset = pr.id;
+          appStartTime = performance.now();
+          renderPresetCards();
+        });
+        presetGrid.appendChild(card);
+      });
+    }
+
+    function setMode(nextMode) {
+      state.mode = nextMode;
+      if (nextMode === 'poster') {
+        posterView.classList.add('visible');
+        typeView.style.display = 'none';
+        posterTextInput.value = state.text;
+        rebuildPosterScene();
+      } else {
+        posterView.classList.remove('visible');
+        typeView.style.display = 'block';
+        resizeTypeCanvas();
+        focusHiddenInput();
+      }
+      syncThemeChrome();
+    }
+
+    function setMotif(nextMotif) {
+      if (!MOTIF_META[nextMotif]) return;
+      state.motif = nextMotif;
+      if (!state.userEditedText) {
+        state.text = MOTIF_META[nextMotif].defaultText;
+        posterTextInput.value = state.text;
+      }
+      liveStrikes = [];
+      liveMoths = [];
+      liveComets = [];
+      rebuildTypeScene(false);
+      rebuildPosterScene();
+      syncThemeChrome();
+    }
+
+    function focusHiddenInput() {
+      if (state.mode !== 'type') return;
+      hiddenInput.value = SENTINEL;
+      try { hiddenInput.focus({ preventScroll: true }); } catch (_) { hiddenInput.focus(); }
+    }
+
+    function appendTypedChar(ch) {
+      if (state.text.length >= 36) return;
+      state.userEditedText = true;
+      state.text += ch;
+      posterTextInput.value = state.text;
+      rebuildTypeScene(true);
+      rebuildPosterScene();
+    }
+
+    function backspaceTypedChar() {
+      if (!state.text.length) return;
+      state.userEditedText = true;
+      state.text = state.text.slice(0, -1);
+      posterTextInput.value = state.text;
+      rebuildTypeScene(false);
+      rebuildPosterScene();
+    }
+
+    function clearTypedCanvas() {
+      state.userEditedText = true;
+      state.text = '';
+      posterTextInput.value = '';
+      liveStrikes = [];
+      liveMoths = [];
+      liveComets = [];
+      rebuildTypeScene(false);
+      rebuildPosterScene();
+    }
+
+    function triggerCanvasVisitor(cx, cy) {
+      if (!typeScene) return;
+      if (state.motif === 'storm') {
+        let targetX = cx;
+        let targetY = cy;
+        if (typeScene.allLetters.length) {
+          let best = typeScene.allLetters[0];
+          let bd = Infinity;
+          for (let i = 0; i < typeScene.allLetters.length; i++) {
+            const L = typeScene.allLetters[i];
+            const d = Math.hypot(L.cx - cx, L.cy - cy);
+            if (d < bd) { bd = d; best = L; }
+          }
+          targetX = best.x + best.storm.strikeAnchor.x * best.fontSize;
+          targetY = best.y + best.storm.strikeAnchor.y * best.fontSize;
+        }
+        const geom = createGraphicStrike(
+          targetX + (Math.random() - 0.5) * 90,
+          -20,
+          targetX,
+          targetY,
+          Math.floor(Math.random() * 1e9),
+          Math.max(4.5, Math.min(typeScene.width, typeScene.height) * 0.0085)
+        );
+        liveStrikes.push({ geom, progress: 0, dur: 0.42 });
+      } else if (state.motif === 'lilies') {
+        if (liveMoths.length >= 4) liveMoths.shift();
+        const taken = new Set(liveMoths.map((m) => m.perchId));
+        let best = null;
+        let bd = Infinity;
+        for (let i = 0; i < lastPerches.length; i++) {
+          const p = lastPerches[i];
+          if (taken.has(p.id)) continue;
+          const d = Math.hypot(p.x - cx, p.y - cy);
+          if (d < bd) { bd = d; best = p; }
+        }
+        const fromLeft = cx < typeScene.width * 0.5;
+        liveMoths.push({
+          x: fromLeft ? -36 : typeScene.width + 36,
+          y: clamp(cy + (Math.random() - 0.5) * 140, 60, typeScene.height - 60),
+          tx: best ? best.x : cx,
+          ty: best ? best.y : cy,
+          perchId: best ? best.id : null,
+          state: 'fly',
+          hold: 0,
+          heading: fromLeft ? 0 : Math.PI,
+          flap: Math.random() * TWO_PI,
+          scale: Math.max(12, Math.min(typeScene.width, typeScene.height) * 0.024),
+          seed: Math.floor(Math.random() * 1e9)
+        });
+      } else {
+        const fromLeft = cx < typeScene.width * 0.5;
+        const sx = fromLeft ? -40 : typeScene.width + 40;
+        const sy = clamp(cy - 120, 40, typeScene.height * 0.5);
+        const ex = fromLeft ? typeScene.width + 60 : -60;
+        const ey = clamp(cy + 160, typeScene.height * 0.35, typeScene.height - 40);
+        liveComets.push({
+          sx, sy, ex, ey,
+          x: sx, y: sy,
+          vx: ex - sx, vy: ey - sy,
+          t: 0,
+          dur: 1.05
+        });
+      }
+    }
+
+    // ---- Event Listeners ----
+    document.querySelectorAll('[data-motif]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMotif(btn.dataset.motif);
+      });
+    });
+
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setMode(btn.dataset.mode);
+      });
+    });
+
+    posterTextInput.addEventListener('input', () => {
+      state.userEditedText = true;
+      state.text = posterTextInput.value;
+      rebuildTypeScene(false);
+      rebuildPosterScene();
+    });
+
+    btnReseed.addEventListener('click', () => {
+      state.seed = (state.seed + 137) % 99991 + 1;
+      rebuildTypeScene(false);
+      rebuildPosterScene();
+      showToast('New seed generated');
+    });
+
+    typeView.addEventListener('pointermove', (e) => {
+      state.pointer = { x: e.clientX, y: e.clientY };
+    });
+
+    typeView.addEventListener('pointerleave', () => {
+      state.pointer = null;
+    });
+
+    typeView.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button') || e.target.closest('#typeControls')) return;
+      focusHiddenInput();
+      triggerCanvasVisitor(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (state.mode !== 'type') return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (document.activeElement === posterTextInput) return;
+
+      if (e.key === 'Backspace') {
+        e.preventDefault();
+        backspaceTypedChar();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        clearTypedCanvas();
+      } else if (e.key.length === 1) {
+        e.preventDefault();
+        appendTypedChar(e.key);
+      }
+    });
+
+    hiddenInput.addEventListener('input', () => {
+      if (state.mode !== 'type') return;
+      const val = hiddenInput.value;
+      if (val.length === 0) {
+        backspaceTypedChar();
+      } else if (val.length > 1) {
+        const added = val.replace(SENTINEL, '');
+        for (let i = 0; i < added.length; i++) {
+          if (added[i] === '\n') clearTypedCanvas();
+          else appendTypedChar(added[i]);
+        }
+      }
+      hiddenInput.value = SENTINEL;
+    });
+
+    // ---- Export Handlers ----
+    document.getElementById('btnTypePng').addEventListener('click', (e) => {
+      e.stopPropagation();
+      typeCanvas.toBlob((blob) => {
+        if (blob) downloadBlob(blob, `type-atlas-${state.motif}.png`);
+        showToast('Saved PNG');
+      }, 'image/png');
+    });
+
+    document.getElementById('btnTypeSvg').addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (!typeScene) return;
+      const svg = buildSVG(state.motif, typeScene, getPal(), 'live');
+      downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `type-atlas-${state.motif}.svg`);
+      showToast('Saved SVG');
+    });
+
+    document.getElementById('btnPosterPng').addEventListener('click', () => {
+      posterCanvas.toBlob((blob) => {
+        if (blob) downloadBlob(blob, `type-atlas-${state.motif}-${state.preset}.png`);
+        showToast('Saved 1080×1080 PNG');
+      }, 'image/png');
+    });
+
+    document.getElementById('btnPosterSvg').addEventListener('click', () => {
+      if (!posterScene) return;
+      const svg = buildSVG(state.motif, posterScene, getPal(), state.preset);
+      downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `type-atlas-${state.motif}-${state.preset}.svg`);
+      showToast('Saved 1080×1080 SVG');
+    });
+
+    btnExportVideo.addEventListener('click', async () => {
+      if (state.busy || !posterScene) return;
+      const mime = typeof MediaRecorder !== 'undefined'
+        ? ['video/mp4;codecs=avc1.42E01E', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m))
+        : null;
+      if (!mime) {
+        exportStatus.textContent = 'Video recording not supported in this browser; use PNG frames (.zip).';
+        return;
+      }
+
+      state.busy = true;
+      btnExportVideo.disabled = true;
+      btnExportZip.disabled = true;
+      const presetObj = PRESETS.find((p) => p.id === state.preset) || PRESETS[0];
+      const durMs = presetObj.T;
+      exportStatus.textContent = `Recording ${(durMs / 1000).toFixed(0)}s loop...`;
+
+      try {
+        const stream = posterCanvas.captureStream(30);
+        const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 6_500_000 });
+        const chunks = [];
+        rec.ondataavailable = (ev) => { if (ev.data && ev.data.size) chunks.push(ev.data); };
+
+        const done = new Promise((resolve) => { rec.onstop = resolve; });
+        rec.start();
+
+        const startTs = performance.now();
+        await new Promise((resolve) => {
+          const tick = () => {
+            const elapsed = performance.now() - startTs;
+            const u = clamp(elapsed / durMs, 0, 1);
+            renderScene(posterCtx, state.motif, posterScene, getPal(), {
+              preset: state.preset,
+              u: u % 1
+            });
+            exportStatus.textContent = `Recording loop... ${Math.round(u * 100)}%`;
+            if (elapsed < durMs) requestAnimationFrame(tick);
+            else resolve();
+          };
+          tick();
+        });
+
+        rec.stop();
+        await done;
+        const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+        downloadBlob(new Blob(chunks, { type: mime }), `type-atlas-${state.motif}-${state.preset}.${ext}`);
+        exportStatus.textContent = `Exported ${ext.toUpperCase()} loop.`;
+        showToast('Loop video exported');
+      } catch (err) {
+        exportStatus.textContent = 'Export failed: ' + (err && err.message ? err.message : 'unknown error');
+      } finally {
+        state.busy = false;
+        btnExportVideo.disabled = false;
+        btnExportZip.disabled = false;
+      }
+    });
+
+    btnExportZip.addEventListener('click', async () => {
+      if (state.busy || !posterScene) return;
+      state.busy = true;
+      btnExportVideo.disabled = true;
+      btnExportZip.disabled = true;
+
+      const presetObj = PRESETS.find((p) => p.id === state.preset) || PRESETS[0];
+      const fps = 24;
+      const totalFrames = Math.max(24, Math.round((presetObj.T / 1000) * fps));
+      const files = [];
+
+      try {
+        for (let i = 0; i < totalFrames; i++) {
+          const u = i / totalFrames;
+          renderScene(posterCtx, state.motif, posterScene, getPal(), { preset: state.preset, u });
+          const blob = await new Promise((res) => posterCanvas.toBlob(res, 'image/png'));
+          const buf = new Uint8Array(await blob.arrayBuffer());
+          files.push({
+            name: `frame_${String(i).padStart(4, '0')}.png`,
+            data: buf
+          });
+          if (i % 4 === 0) {
+            exportStatus.textContent = `Rendering frames... ${i + 1}/${totalFrames}`;
+            await new Promise((r) => setTimeout(r, 0));
+          }
+        }
+        exportStatus.textContent = 'Packing .zip archive...';
+        const zipBlob = buildZipBlob(files);
+        downloadBlob(zipBlob, `type-atlas-${state.motif}-${state.preset}-frames.zip`);
+        exportStatus.textContent = `Exported ${totalFrames} PNG frames.`;
+        showToast('PNG frames (.zip) exported');
+      } catch (err) {
+        exportStatus.textContent = 'ZIP export failed: ' + (err && err.message ? err.message : 'unknown error');
+      } finally {
+        state.busy = false;
+        btnExportVideo.disabled = false;
+        btnExportZip.disabled = false;
+      }
+    });
+
+    // =========================================================================
+    // 12. MAIN ANIMATION LOOP
+    // =========================================================================
+    function stepLivePhysics(dt) {
+      liveAnims.forEach((a) => {
+        a.grow = lerp(a.grow, a.target, 1 - Math.exp(-dt * 6.5));
+        a.textAlpha = lerp(a.textAlpha, 1, 1 - Math.exp(-dt * 10));
+        a.offsetY = lerp(a.offsetY, 0, 1 - Math.exp(-dt * 9));
+      });
+
+      if (state.motif === 'storm' && typeScene && typeScene.allLetters.length) {
+        nextAutoStrike -= dt;
+        if (nextAutoStrike <= 0) {
+          nextAutoStrike = 2.8 + Math.random() * 2.2;
+          const L = typeScene.allLetters[Math.floor(Math.random() * typeScene.allLetters.length)];
+          const ax = L.x + L.storm.strikeAnchor.x * L.fontSize;
+          const ay = L.y + L.storm.strikeAnchor.y * L.fontSize;
+          const geom = createGraphicStrike(
+            ax + (Math.random() - 0.5) * 110,
+            -20,
+            ax,
+            ay,
+            Math.floor(Math.random() * 1e9),
+            Math.max(4.5, Math.min(typeScene.width, typeScene.height) * 0.008)
+          );
+          liveStrikes.push({ geom, progress: 0, dur: 0.44 });
+        }
+      }
+
+      for (let i = liveStrikes.length - 1; i >= 0; i--) {
+        liveStrikes[i].progress += dt / liveStrikes[i].dur;
+        if (liveStrikes[i].progress >= 1) liveStrikes.splice(i, 1);
+      }
+
+      for (let i = liveMoths.length - 1; i >= 0; i--) {
+        const m = liveMoths[i];
+        m.flap += dt * (m.state === 'perch' ? 4.5 : 22);
+        if (m.state === 'fly') {
+          const dx = m.tx - m.x;
+          const dy = m.ty - m.y;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 10) {
+            m.state = 'perch';
+            m.hold = 3.2 + Math.random() * 2.2;
+          } else {
+            const spd = Math.min(260, 90 + dist * 1.4);
+            m.x += (dx / dist) * spd * dt;
+            m.y += (dy / dist) * spd * dt + Math.sin(m.flap * 0.5) * 28 * dt;
+            m.heading = Math.atan2(dy, dx);
+          }
+        } else if (m.state === 'perch') {
+          m.hold -= dt;
+          if (m.hold <= 0) {
+            m.state = 'leave';
+            m.tx = m.x < (typeScene ? typeScene.width * 0.5 : 400) ? -60 : (typeScene ? typeScene.width + 60 : 900);
+            m.ty = m.y - 120;
+          }
+        } else {
+          const dx = m.tx - m.x;
+          const dy = m.ty - m.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          m.x += (dx / dist) * 240 * dt;
+          m.y += (dy / dist) * 240 * dt;
+          m.heading = Math.atan2(dy, dx);
+          if (dist < 24) liveMoths.splice(i, 1);
+        }
+      }
+
+      for (let i = liveComets.length - 1; i >= 0; i--) {
+        const c = liveComets[i];
+        c.t += dt / c.dur;
+        c.x = lerp(c.sx, c.ex, c.t);
+        c.y = lerp(c.sy, c.ey, c.t) - Math.sin(c.t * Math.PI) * 90;
+        if (c.t >= 1) liveComets.splice(i, 1);
+      }
+    }
+
+    function frame(now) {
+      requestAnimationFrame(frame);
+      const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+
+      if (state.busy) return;
+
+      const timeSec = (now - appStartTime) / 1000;
+      const pal = getPal();
+
+      if (state.mode === 'type') {
+        stepLivePhysics(dt);
+        if (typeScene) {
+          const res = renderScene(typeCtx, state.motif, typeScene, pal, {
+            preset: 'live',
+            timeSec,
+            pointer: state.pointer,
+            liveAnims,
+            strikes: liveStrikes,
+            moths: liveMoths,
+            comets: liveComets
+          });
+          if (res && res.perches) lastPerches = res.perches;
+        }
+      } else if (posterScene) {
+        const presetObj = PRESETS.find((p) => p.id === state.preset) || PRESETS[0];
+        const u = ((now - appStartTime) % presetObj.T) / presetObj.T;
+        renderScene(posterCtx, state.motif, posterScene, pal, {
+          preset: state.preset,
+          u
+        });
+      }
+    }
+
+    // =========================================================================
+    // 13. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('resize', resizeTypeCanvas);
+
+    renderPaletteUI();
+    syncThemeChrome();
+    resizeTypeCanvas();
+    rebuildPosterScene();
+
+    if (document.fonts && document.fonts.load) {
+      document.fonts.load(`700 120px ${FONT_SERIF}`).then(() => {
+        glyphCache.clear();
+        rebuildTypeScene(false);
+        rebuildPosterScene();
+      }).catch(() => {});
+    }
+
+    requestAnimationFrame(frame);
+  })();
+  </script>
+</body>
+</html>
