@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Type Atlas — Storm &amp; Rain, Spider Lilies &amp; Constellations</title>
+  <title>Office Hours — Storm &amp; Rain, Spider Lilies &amp; Constellations</title>
   <!-- Browser Tab Icon (Favicon) -->
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308080A'/%3E%3Cpath d='M32 10 L36.5 27.5 L54 32 L36.5 36.5 L32 54 L27.5 36.5 L10 32 L27.5 27.5 Z' fill='%23F4F0E8'/%3E%3C/svg%3E" />
   <meta name="theme-color" content="#08080A" />
@@ -12,12 +12,12 @@
   <meta name="description" content="Type anything and watch it come alive with storm rain, gouache spider lilies, and star constellations." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://officehours-blue.vercel.app/" />
-  <meta property="og:title" content="Type Atlas" />
+  <meta property="og:title" content="Office Hours" />
   <meta property="og:description" content="Type anything and watch it come alive with storm rain, gouache spider lilies, and star constellations." />
   <meta property="og:image" content="https://officehours-blue.vercel.app/preview.png" />
 
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Type Atlas" />
+  <meta name="twitter:title" content="Office Hours" />
   <meta name="twitter:description" content="Type anything and watch it come alive with storm rain, gouache spider lilies, and star constellations." />
   <meta name="twitter:image" content="https://officehours-blue.vercel.app/preview.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -3627,7 +3627,7 @@
     document.getElementById('btnTypePng').addEventListener('click', (e) => {
       e.stopPropagation();
       typeCanvas.toBlob((blob) => {
-        if (blob) downloadBlob(blob, `type-atlas-${state.motif}.png`);
+        if (blob) downloadBlob(blob, `office-hours-${state.motif}.png`);
         showToast('Saved PNG');
       }, 'image/png');
     });
@@ -3636,13 +3636,13 @@
       e.stopPropagation();
       if (!typeScene) return;
       const svg = buildSVG(state.motif, typeScene, getPal(), 'live');
-      downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `type-atlas-${state.motif}.svg`);
+      downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `office-hours-${state.motif}.svg`);
       showToast('Saved SVG');
     });
 
     document.getElementById('btnPosterPng').addEventListener('click', () => {
       posterCanvas.toBlob((blob) => {
-        if (blob) downloadBlob(blob, `type-atlas-${state.motif}-${state.preset}.png`);
+        if (blob) downloadBlob(blob, `office-hours-${state.motif}-${state.preset}.png`);
         showToast('Saved 1080×1080 PNG');
       }, 'image/png');
     });
@@ -3650,7 +3650,7 @@
     document.getElementById('btnPosterSvg').addEventListener('click', () => {
       if (!posterScene) return;
       const svg = buildSVG(state.motif, posterScene, getPal(), state.preset);
-      downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `type-atlas-${state.motif}-${state.preset}.svg`);
+      downloadBlob(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }), `office-hours-${state.motif}-${state.preset}.svg`);
       showToast('Saved 1080×1080 SVG');
     });
 
@@ -3699,7 +3699,7 @@
         rec.stop();
         await done;
         const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-        downloadBlob(new Blob(chunks, { type: mime }), `type-atlas-${state.motif}-${state.preset}.${ext}`);
+        downloadBlob(new Blob(chunks, { type: mime }), `office-hours-${state.motif}-${state.preset}.${ext}`);
         exportStatus.textContent = `Exported ${ext.toUpperCase()} loop.`;
         showToast('Loop video exported');
       } catch (err) {
@@ -3739,7 +3739,7 @@
         }
         exportStatus.textContent = 'Packing .zip archive...';
         const zipBlob = buildZipBlob(files);
-        downloadBlob(zipBlob, `type-atlas-${state.motif}-${state.preset}-frames.zip`);
+        downloadBlob(zipBlob, `office-hours-${state.motif}-${state.preset}-frames.zip`);
         exportStatus.textContent = `Exported ${totalFrames} PNG frames.`;
         showToast('PNG frames (.zip) exported');
       } catch (err) {
